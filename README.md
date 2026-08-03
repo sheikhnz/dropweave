@@ -1,32 +1,49 @@
-# React + TypeScript + Vite
+# DropWeave
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+DropWeave is an open source, browser-based optical file transfer system that sends files using only light.
 
-Currently, two official plugins are available:
+Instead of relying on Wi-Fi, Bluetooth, NFC, USB cables, or an internet connection, DropWeave streams data as a sequence of animated QR codes on one device. Another device simply points its camera at the screen, decodes the frames, and reconstructs the original file entirely offline.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The goal is to make file sharing possible between virtually any two devices with a screen and a camera, regardless of platform or network availability.
 
-## React Compiler
+## Key Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Browser only. No app installation required.
+- Works completely offline.
+- No pairing or device discovery.
+- No Wi-Fi, Bluetooth, USB, or internet.
+- Cross-platform support.
+- Secure local transfer.
+- Drag-and-drop file sharing.
+- Mobile and desktop compatible.
+- High-speed optical transmission.
+- Automatic file integrity verification.
 
-## Expanding the Oxlint configuration
+## How It Works
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+1. The sender selects a file.
+2. The file is converted into binary data.
+3. The data is encoded into a stream of QR frames.
+4. The receiver scans the animated QR stream with its camera.
+5. Each scanned frame contributes information toward reconstructing the original file.
+6. Once enough frames have been received, the file is rebuilt and verified.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+Future versions will use fountain codes, allowing frames to arrive in any order and tolerate dropped frames without requiring retransmission. This makes the protocol highly resilient to camera movement, poor lighting, and missed scans.
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Technology Stack
+
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- Web Workers
+- WebAssembly (later)
+- QR encoding/decoding
+- Browser File APIs
+- Camera APIs (getUserMedia)
+
+## Vision
+
+DropWeave aims to become the simplest and fastest way to transfer files between devices using nothing but light.
+
+The project prioritizes privacy, offline usability, portability, and modern browser technologies while exploring high-performance optical communication entirely on the web.
