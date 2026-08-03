@@ -49,7 +49,12 @@ type TabsListProps = ComponentPropsWithoutRef<typeof TabsPrimitive.List> &
   VariantProps<typeof tabsListVariants>
 
 export const TabsList = ({ className, variant, ...props }: TabsListProps) => {
-  return <TabsPrimitive.List className={cn(tabsListVariants({ variant }), className)} {...props} />
+  return (
+    <TabsPrimitive.List
+      className={cn(tabsListVariants({ variant }), className)}
+      {...props}
+    />
+  )
 }
 
 type TabsTriggerProps = ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger> &
@@ -59,7 +64,11 @@ type TabsTriggerProps = ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger> &
  * Radix wires up the roving tabindex, arrow-key movement, and the
  * `aria-controls`/`aria-selected` relationship with the matching panel.
  */
-export const TabsTrigger = ({ className, variant, ...props }: TabsTriggerProps) => {
+export const TabsTrigger = ({
+  className,
+  variant,
+  ...props
+}: TabsTriggerProps) => {
   return (
     <TabsPrimitive.Trigger
       className={cn(tabsTriggerVariants({ variant }), className)}
@@ -72,5 +81,10 @@ export const TabsContent = ({
   className,
   ...props
 }: ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) => {
-  return <TabsPrimitive.Content className={cn('mt-4 focus-ring', className)} {...props} />
+  return (
+    <TabsPrimitive.Content
+      className={cn('mt-4 focus-ring', className)}
+      {...props}
+    />
+  )
 }

@@ -37,7 +37,9 @@ export const DialogTrigger = DialogPrimitive.Trigger
 
 export const DialogClose = DialogPrimitive.Close
 
-type DialogContentProps = ComponentPropsWithoutRef<typeof DialogPrimitive.Content> &
+type DialogContentProps = ComponentPropsWithoutRef<
+  typeof DialogPrimitive.Content
+> &
   VariantProps<typeof dialogContentVariants> & {
     /** Hides the corner dismiss button for flows that must be resolved by an explicit choice. */
     hideCloseButton?: boolean
@@ -62,7 +64,10 @@ export const DialogContent = ({
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={OVERLAY_BACKDROP} />
-      <DialogPrimitive.Content className={cn(dialogContentVariants({ size }), className)} {...props}>
+      <DialogPrimitive.Content
+        className={cn(dialogContentVariants({ size }), className)}
+        {...props}
+      >
         {children}
         {!hideCloseButton && (
           <DialogPrimitive.Close
@@ -78,8 +83,16 @@ export const DialogContent = ({
 }
 
 /** Right padding leaves the close button its own space so long titles never run under it. */
-export const DialogHeader = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => {
-  return <div className={cn('flex flex-col gap-1.5 p-5 pr-12', className)} {...props} />
+export const DialogHeader = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) => {
+  return (
+    <div
+      className={cn('flex flex-col gap-1.5 p-5 pr-12', className)}
+      {...props}
+    />
+  )
 }
 
 export const DialogTitle = ({
@@ -87,7 +100,10 @@ export const DialogTitle = ({
   ...props
 }: ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) => {
   return (
-    <DialogPrimitive.Title className={cn('text-title text-foreground', className)} {...props} />
+    <DialogPrimitive.Title
+      className={cn('text-title text-foreground', className)}
+      {...props}
+    />
   )
 }
 
@@ -104,11 +120,22 @@ export const DialogDescription = ({
 }
 
 /** Scrolls on overflow so the header and footer stay pinned on short viewports. */
-export const DialogBody = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => {
-  return <div className={cn('min-h-0 flex-1 overflow-y-auto px-5 pb-5', className)} {...props} />
+export const DialogBody = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) => {
+  return (
+    <div
+      className={cn('min-h-0 flex-1 overflow-y-auto px-5 pb-5', className)}
+      {...props}
+    />
+  )
 }
 
-export const DialogFooter = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => {
+export const DialogFooter = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) => {
   return (
     <div
       className={cn(

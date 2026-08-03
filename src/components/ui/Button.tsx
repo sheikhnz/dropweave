@@ -4,7 +4,10 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 import { ICON_SIZES } from '@/lib/icons'
 import type { LucideIcon } from '@/lib/icons'
-import { BUTTON_ICON_SIZE, buttonVariants } from '@/components/ui/buttonVariants'
+import {
+  BUTTON_ICON_SIZE,
+  buttonVariants,
+} from '@/components/ui/buttonVariants'
 import type { ButtonSize } from '@/components/ui/buttonVariants'
 import { Spinner } from '@/components/ui/Spinner'
 
@@ -67,12 +70,23 @@ export const Button = ({
       {...props}
     >
       {isLoading ? (
-        <Spinner size={BUTTON_ICON_SIZE[(size ?? 'md') as ButtonSize]} label={null} />
+        <Spinner
+          size={BUTTON_ICON_SIZE[(size ?? 'md') as ButtonSize]}
+          label={null}
+        />
       ) : (
-        LeadingIcon && <LeadingIcon size={iconSize} aria-hidden="true" className="shrink-0" />
+        LeadingIcon && (
+          <LeadingIcon
+            size={iconSize}
+            aria-hidden="true"
+            className="shrink-0"
+          />
+        )
       )}
       {children}
-      {TrailingIcon && <TrailingIcon size={iconSize} aria-hidden="true" className="shrink-0" />}
+      {TrailingIcon && (
+        <TrailingIcon size={iconSize} aria-hidden="true" className="shrink-0" />
+      )}
     </button>
   )
 }

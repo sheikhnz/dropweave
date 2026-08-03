@@ -38,7 +38,13 @@ const readStoredValue = <TValue extends string>({
   }
 }
 
-const writeStoredValue = ({ key, value }: { key: string; value: string }): void => {
+const writeStoredValue = ({
+  key,
+  value,
+}: {
+  key: string
+  value: string
+}): void => {
   try {
     window.localStorage.setItem(key, value)
   } catch {
@@ -58,7 +64,11 @@ const resolveTheme = ({ mode }: { mode: ThemeMode }): ResolvedTheme => {
  * class so native widgets — scrollbars, form controls, the space around the
  * viewport — follow the theme too.
  */
-const applyResolvedTheme = ({ resolvedTheme }: { resolvedTheme: ResolvedTheme }): void => {
+const applyResolvedTheme = ({
+  resolvedTheme,
+}: {
+  resolvedTheme: ResolvedTheme
+}): void => {
   const root = document.documentElement
   root.classList.toggle(DARK_CLASS, resolvedTheme === 'dark')
   root.style.colorScheme = resolvedTheme
@@ -96,7 +106,9 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
     }),
   )
 
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => resolveTheme({ mode }))
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
+    resolveTheme({ mode }),
+  )
 
   useEffect(() => {
     const next = resolveTheme({ mode })
@@ -140,7 +152,8 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
 
   const toggleMode = useCallback(() => {
     setModeState((current) => {
-      const next: ThemeMode = resolveTheme({ mode: current }) === 'dark' ? 'light' : 'dark'
+      const next: ThemeMode =
+        resolveTheme({ mode: current }) === 'dark' ? 'light' : 'dark'
       writeStoredValue({ key: THEME_STORAGE_KEY, value: next })
       return next
     })

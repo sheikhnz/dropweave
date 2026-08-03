@@ -31,7 +31,8 @@ export const MENU_ITEM_INDICATOR_INSET = 'pl-7'
 export const MENU_ITEM_INDICATOR =
   'absolute left-2 flex size-3.5 items-center justify-center text-primary'
 
-export const MENU_LABEL = 'px-2 py-1.5 text-caption font-medium text-foreground-subtle'
+export const MENU_LABEL =
+  'px-2 py-1.5 text-caption font-medium text-foreground-subtle'
 
 export const MENU_SEPARATOR = '-mx-1 my-1 h-px bg-border'
 

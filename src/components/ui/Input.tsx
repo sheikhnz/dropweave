@@ -60,13 +60,17 @@ export const Input = ({
   return (
     <div className="relative w-full">
       {LeadingIcon && (
-        <span className={cn(ADORNMENT_BASE, 'left-0', FIELD_ADORNMENT_INSET[size])}>
+        <span
+          className={cn(ADORNMENT_BASE, 'left-0', FIELD_ADORNMENT_INSET[size])}
+        >
           <LeadingIcon size={iconSize} aria-hidden="true" />
         </span>
       )}
       {inputElement}
       {TrailingIcon && (
-        <span className={cn(ADORNMENT_BASE, 'right-0', FIELD_ADORNMENT_INSET[size])}>
+        <span
+          className={cn(ADORNMENT_BASE, 'right-0', FIELD_ADORNMENT_INSET[size])}
+        >
           <TrailingIcon size={iconSize} aria-hidden="true" />
         </span>
       )}

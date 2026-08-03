@@ -4,11 +4,17 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 import { ICON_SIZES } from '@/lib/icons'
 import type { LucideIcon } from '@/lib/icons'
-import { BUTTON_ICON_SIZE, iconButtonVariants } from '@/components/ui/buttonVariants'
+import {
+  BUTTON_ICON_SIZE,
+  iconButtonVariants,
+} from '@/components/ui/buttonVariants'
 import type { ButtonSize } from '@/components/ui/buttonVariants'
 import { Spinner } from '@/components/ui/Spinner'
 
-type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> &
+type IconButtonProps = Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'children'
+> &
   VariantProps<typeof iconButtonVariants> & {
     icon: LucideIcon
     /**

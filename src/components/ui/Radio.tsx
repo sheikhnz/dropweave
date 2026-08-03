@@ -16,16 +16,26 @@ type RadioGroupProps = ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>
  * question they answer.
  */
 export const RadioGroup = ({ className, ...props }: RadioGroupProps) => {
-  return <RadioGroupPrimitive.Root className={cn('grid gap-2', className)} {...props} />
+  return (
+    <RadioGroupPrimitive.Root
+      className={cn('grid gap-2', className)}
+      {...props}
+    />
+  )
 }
 
-type RadioGroupItemProps = ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Item>
+type RadioGroupItemProps = ComponentPropsWithoutRef<
+  typeof RadioGroupPrimitive.Item
+>
 
 /**
  * The selected dot is a filled pseudo-element rather than an icon: the smallest
  * size on the icon scale is 16px, which would overflow the 16px control.
  */
-export const RadioGroupItem = ({ className, ...props }: RadioGroupItemProps) => {
+export const RadioGroupItem = ({
+  className,
+  ...props
+}: RadioGroupItemProps) => {
   return (
     <RadioGroupPrimitive.Item
       className={cn(
@@ -38,7 +48,10 @@ export const RadioGroupItem = ({ className, ...props }: RadioGroupItemProps) => 
       {...props}
     >
       <RadioGroupPrimitive.Indicator className="flex items-center justify-center">
-        <span aria-hidden="true" className="block size-1.5 rounded-full bg-primary-foreground" />
+        <span
+          aria-hidden="true"
+          className="block size-1.5 rounded-full bg-primary-foreground"
+        />
       </RadioGroupPrimitive.Indicator>
     </RadioGroupPrimitive.Item>
   )

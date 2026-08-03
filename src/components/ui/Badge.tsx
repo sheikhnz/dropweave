@@ -29,9 +29,11 @@ const badgeVariants = cva(
         info: '[--badge:var(--info)] [--badge-on:var(--info-foreground)] [--badge-surface:var(--info-subtle)] [--badge-on-surface:var(--info-subtle-foreground)] [--badge-line:var(--info-border)]',
       },
       appearance: {
-        subtle: 'border-transparent bg-(--badge-surface) text-(--badge-on-surface)',
+        subtle:
+          'border-transparent bg-(--badge-surface) text-(--badge-on-surface)',
         solid: 'border-transparent bg-(--badge) text-(--badge-on)',
-        outline: 'border-(--badge-line) bg-transparent text-(--badge-on-surface)',
+        outline:
+          'border-(--badge-line) bg-transparent text-(--badge-on-surface)',
       },
       size: {
         sm: 'h-5 gap-0.5 px-1.5 text-caption',
@@ -67,8 +69,13 @@ export const Badge = ({
   ...props
 }: BadgeProps) => {
   return (
-    <span className={cn(badgeVariants({ tone, appearance, size }), className)} {...props}>
-      {Icon && <Icon size={ICON_SIZES.sm} aria-hidden="true" className="shrink-0" />}
+    <span
+      className={cn(badgeVariants({ tone, appearance, size }), className)}
+      {...props}
+    >
+      {Icon && (
+        <Icon size={ICON_SIZES.sm} aria-hidden="true" className="shrink-0" />
+      )}
       {children}
     </span>
   )

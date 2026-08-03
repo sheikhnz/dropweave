@@ -23,7 +23,12 @@ type LabelProps = ComponentPropsWithoutRef<typeof LabelPrimitive.Root> & {
  * asterisk read aloud as "star" tells nobody anything. Set `required` on the
  * control itself as well; this is presentation, not validation.
  */
-export const Label = ({ className, isRequired = false, children, ...props }: LabelProps) => {
+export const Label = ({
+  className,
+  isRequired = false,
+  children,
+  ...props
+}: LabelProps) => {
   return (
     <LabelPrimitive.Root
       className={cn(

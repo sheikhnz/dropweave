@@ -33,9 +33,15 @@ export const DropdownRadioGroup = DropdownMenuPrimitive.RadioGroup
 
 export const DropdownSub = DropdownMenuPrimitive.Sub
 
-type DropdownContentProps = ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
+type DropdownContentProps = ComponentPropsWithoutRef<
+  typeof DropdownMenuPrimitive.Content
+>
 
-export const DropdownContent = ({ className, sideOffset = 6, ...props }: DropdownContentProps) => {
+export const DropdownContent = ({
+  className,
+  sideOffset = 6,
+  ...props
+}: DropdownContentProps) => {
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -53,7 +59,9 @@ export const DropdownContent = ({ className, sideOffset = 6, ...props }: Dropdow
   )
 }
 
-type DropdownItemProps = ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
+type DropdownItemProps = ComponentPropsWithoutRef<
+  typeof DropdownMenuPrimitive.Item
+> & {
   /** Aligns the label with neighbouring checkbox or radio items in a mixed menu. */
   inset?: boolean
   isDanger?: boolean
@@ -113,7 +121,10 @@ export const DropdownRadioItem = ({
         {/* A filled span rather than a Lucide glyph: the smallest icon on the scale is 16px,
             which is far too large for a radio dot, and shrinking one would break the scale. */}
         <DropdownMenuPrimitive.ItemIndicator>
-          <span aria-hidden="true" className="block size-1.5 rounded-full bg-current" />
+          <span
+            aria-hidden="true"
+            className="block size-1.5 rounded-full bg-current"
+          />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -125,25 +136,41 @@ export const DropdownLabel = ({
   className,
   ...props
 }: ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Label>) => {
-  return <DropdownMenuPrimitive.Label className={cn(MENU_LABEL, className)} {...props} />
+  return (
+    <DropdownMenuPrimitive.Label
+      className={cn(MENU_LABEL, className)}
+      {...props}
+    />
+  )
 }
 
 export const DropdownSeparator = ({
   className,
   ...props
 }: ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Separator>) => {
-  return <DropdownMenuPrimitive.Separator className={cn(MENU_SEPARATOR, className)} {...props} />
+  return (
+    <DropdownMenuPrimitive.Separator
+      className={cn(MENU_SEPARATOR, className)}
+      {...props}
+    />
+  )
 }
 
 /**
  * Keyboard hint pushed to the trailing edge. Hidden from assistive technology,
  * which announces the shortcut from the item's own accessible name if it has one.
  */
-export const DropdownShortcut = ({ className, ...props }: HTMLAttributes<HTMLSpanElement>) => {
+export const DropdownShortcut = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLSpanElement>) => {
   return (
     <span
       aria-hidden="true"
-      className={cn('ml-auto pl-4 font-mono text-caption text-foreground-subtle', className)}
+      className={cn(
+        'ml-auto pl-4 font-mono text-caption text-foreground-subtle',
+        className,
+      )}
       {...props}
     />
   )
@@ -156,11 +183,19 @@ export const DropdownSubTrigger = ({
 }: ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubTrigger>) => {
   return (
     <DropdownMenuPrimitive.SubTrigger
-      className={cn(MENU_ITEM_BASE, 'data-[state=open]:bg-surface-hover', className)}
+      className={cn(
+        MENU_ITEM_BASE,
+        'data-[state=open]:bg-surface-hover',
+        className,
+      )}
       {...props}
     >
       {children}
-      <ChevronRight size={ICON_SIZES.sm} aria-hidden="true" className="ml-auto" />
+      <ChevronRight
+        size={ICON_SIZES.sm}
+        aria-hidden="true"
+        className="ml-auto"
+      />
     </DropdownMenuPrimitive.SubTrigger>
   )
 }

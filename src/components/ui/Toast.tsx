@@ -67,11 +67,17 @@ export const Toast = ({ record, onOpenChange }: ToastProps) => {
     <ToastPrimitive.Root
       open={record.isOpen}
       onOpenChange={onOpenChange}
-      duration={Number.isFinite(durationMs) ? durationMs : Number.POSITIVE_INFINITY}
+      duration={
+        Number.isFinite(durationMs) ? durationMs : Number.POSITIVE_INFINITY
+      }
       className={TOAST_ROOT}
     >
       {ToneIcon && (
-        <ToneIcon size={ICON_SIZES.sm} aria-hidden="true" className={toastIconVariants({ tone })} />
+        <ToneIcon
+          size={ICON_SIZES.sm}
+          aria-hidden="true"
+          className={toastIconVariants({ tone })}
+        />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <ToastPrimitive.Title className="text-small font-medium text-foreground">

@@ -88,7 +88,10 @@ import {
   Textarea,
   Tooltip,
 } from '@/components/ui'
-import { ShowcaseBlock, ShowcaseStack } from '@/components/design-system/ShowcaseSection'
+import {
+  ShowcaseBlock,
+  ShowcaseStack,
+} from '@/components/design-system/ShowcaseSection'
 import { ICON_SIZES } from '@/lib/icons'
 import { useToast } from '@/hooks/useToast'
 import { useCommandShortcut } from '@/hooks/useCommandShortcut'
@@ -125,7 +128,11 @@ export const ButtonGallery = () => {
         <Button variant="secondary" trailingIcon={ArrowRight}>
           Continue
         </Button>
-        <Button variant="outline" leadingIcon={QrCode} trailingIcon={ArrowRight}>
+        <Button
+          variant="outline"
+          leadingIcon={QrCode}
+          trailingIcon={ArrowRight}
+        >
           Start stream
         </Button>
       </ShowcaseBlock>
@@ -172,11 +179,16 @@ const CHUNK_OPTIONS = [
 
 export const FormGallery = () => {
   const [errorCorrection, setErrorCorrection] = useState('medium')
-  const [isVerified, setIsVerified] = useState<boolean | 'indeterminate'>('indeterminate')
+  const [isVerified, setIsVerified] = useState<boolean | 'indeterminate'>(
+    'indeterminate',
+  )
 
   return (
     <ShowcaseStack>
-      <ShowcaseBlock label="Inputs" className="flex-col items-stretch sm:max-w-sm">
+      <ShowcaseBlock
+        label="Inputs"
+        className="flex-col items-stretch sm:max-w-sm"
+      >
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="showcase-name" isRequired>
             Transfer name
@@ -185,33 +197,58 @@ export const FormGallery = () => {
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="showcase-search">With icon</Label>
-          <Input id="showcase-search" leadingIcon={QrCode} placeholder="Search transfers" />
+          <Input
+            id="showcase-search"
+            leadingIcon={QrCode}
+            placeholder="Search transfers"
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="showcase-invalid">Invalid</Label>
-          <Input id="showcase-invalid" isInvalid defaultValue="not-a-file" aria-describedby="showcase-invalid-error" />
+          <Input
+            id="showcase-invalid"
+            isInvalid
+            defaultValue="not-a-file"
+            aria-describedby="showcase-invalid-error"
+          />
           <p id="showcase-invalid-error" className="text-caption text-danger">
             Choose a file under 25 MB.
           </p>
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="showcase-disabled">Disabled</Label>
-          <Input id="showcase-disabled" disabled placeholder="Unavailable offline" />
+          <Input
+            id="showcase-disabled"
+            disabled
+            placeholder="Unavailable offline"
+          />
         </div>
       </ShowcaseBlock>
 
-      <ShowcaseBlock label="Sizes" className="flex-col items-stretch sm:max-w-sm">
+      <ShowcaseBlock
+        label="Sizes"
+        className="flex-col items-stretch sm:max-w-sm"
+      >
         <Input size="sm" placeholder="Small" />
         <Input size="md" placeholder="Medium" />
         <Input size="lg" placeholder="Large" />
       </ShowcaseBlock>
 
-      <ShowcaseBlock label="Textarea" className="flex-col items-stretch sm:max-w-sm">
+      <ShowcaseBlock
+        label="Textarea"
+        className="flex-col items-stretch sm:max-w-sm"
+      >
         <Label htmlFor="showcase-notes">Notes</Label>
-        <Textarea id="showcase-notes" placeholder="Anything the recipient should know" />
+        <Textarea
+          id="showcase-notes"
+          placeholder="Anything the recipient should know"
+        />
       </ShowcaseBlock>
 
-      <ShowcaseBlock label="Select" className="flex-col items-stretch sm:max-w-sm">
+      <ShowcaseBlock
+        label="Select"
+        className="flex-col items-stretch sm:max-w-sm"
+      >
         <Label htmlFor="showcase-chunk">Chunk size</Label>
         <Select defaultValue="medium">
           <SelectTrigger id="showcase-chunk">
@@ -231,7 +268,9 @@ export const FormGallery = () => {
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
             <Checkbox id="showcase-check-on" defaultChecked />
-            <Label htmlFor="showcase-check-on">Verify checksum after transfer</Label>
+            <Label htmlFor="showcase-check-on">
+              Verify checksum after transfer
+            </Label>
           </div>
           <div className="flex items-center gap-2">
             <Checkbox id="showcase-check-off" />
@@ -243,7 +282,9 @@ export const FormGallery = () => {
               checked={isVerified}
               onCheckedChange={setIsVerified}
             />
-            <Label htmlFor="showcase-check-mixed">Indeterminate (click to resolve)</Label>
+            <Label htmlFor="showcase-check-mixed">
+              Indeterminate (click to resolve)
+            </Label>
           </div>
           <div className="flex items-center gap-2">
             <Checkbox id="showcase-check-disabled" disabled defaultChecked />
@@ -257,7 +298,10 @@ export const FormGallery = () => {
           <legend className="mb-1 text-caption font-medium text-foreground-subtle">
             Error correction level
           </legend>
-          <RadioGroup value={errorCorrection} onValueChange={setErrorCorrection}>
+          <RadioGroup
+            value={errorCorrection}
+            onValueChange={setErrorCorrection}
+          >
             <div className="flex items-center gap-2">
               <RadioGroupItem value="low" id="showcase-ec-low" />
               <Label htmlFor="showcase-ec-low">Low, fastest throughput</Label>
@@ -268,7 +312,9 @@ export const FormGallery = () => {
             </div>
             <div className="flex items-center gap-2">
               <RadioGroupItem value="high" id="showcase-ec-high" />
-              <Label htmlFor="showcase-ec-high">High, tolerates poor lighting</Label>
+              <Label htmlFor="showcase-ec-high">
+                High, tolerates poor lighting
+              </Label>
             </div>
           </RadioGroup>
         </fieldset>
@@ -295,19 +341,34 @@ export const FormGallery = () => {
 }
 
 const TRANSFER_ROWS = [
-  { id: 'tx-01', name: 'quarterly-report.pdf', size: '2.4 MB', status: 'Complete' },
-  { id: 'tx-02', name: 'design-tokens.json', size: '18 KB', status: 'Streaming' },
+  {
+    id: 'tx-01',
+    name: 'quarterly-report.pdf',
+    size: '2.4 MB',
+    status: 'Complete',
+  },
+  {
+    id: 'tx-02',
+    name: 'design-tokens.json',
+    size: '18 KB',
+    status: 'Streaming',
+  },
   { id: 'tx-03', name: 'firmware.bin', size: '840 KB', status: 'Failed' },
 ]
 
 export const DisplayGallery = () => {
   return (
     <ShowcaseStack>
-      <ShowcaseBlock label="Cards" className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3">
+      <ShowcaseBlock
+        label="Cards"
+        className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3"
+      >
         <Card>
           <CardHeader>
             <CardTitle>Outlined</CardTitle>
-            <CardDescription>The default. A hairline border and a raised surface.</CardDescription>
+            <CardDescription>
+              The default. A hairline border and a raised surface.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-small text-foreground-muted">
@@ -327,14 +388,18 @@ export const DisplayGallery = () => {
         <Card variant="subtle">
           <CardHeader>
             <CardTitle>Subtle</CardTitle>
-            <CardDescription>Recedes into the page for secondary content.</CardDescription>
+            <CardDescription>
+              Recedes into the page for secondary content.
+            </CardDescription>
           </CardHeader>
         </Card>
 
         <Card variant="elevated">
           <CardHeader>
             <CardTitle>Elevated</CardTitle>
-            <CardDescription>For the rare card that genuinely floats.</CardDescription>
+            <CardDescription>
+              For the rare card that genuinely floats.
+            </CardDescription>
           </CardHeader>
         </Card>
       </ShowcaseBlock>
@@ -374,7 +439,10 @@ export const DisplayGallery = () => {
         <Avatar name="Pixel 9" shape="square" size="lg" />
       </ShowcaseBlock>
 
-      <ShowcaseBlock label="Progress" className="flex-col items-stretch sm:max-w-md">
+      <ShowcaseBlock
+        label="Progress"
+        className="flex-col items-stretch sm:max-w-md"
+      >
         <Progress value={72} />
         <Progress value={44} tone="success" size="lg" />
         <Progress value={88} tone="warning" />
@@ -388,7 +456,10 @@ export const DisplayGallery = () => {
         <Spinner size="xl" />
       </ShowcaseBlock>
 
-      <ShowcaseBlock label="Skeletons" className="flex-col items-stretch sm:max-w-sm">
+      <ShowcaseBlock
+        label="Skeletons"
+        className="flex-col items-stretch sm:max-w-sm"
+      >
         <div className="flex items-center gap-3">
           <Skeleton shape="circle" className="size-10" />
           <div className="flex flex-1 flex-col gap-2">
@@ -439,8 +510,12 @@ export const DisplayGallery = () => {
             <TableBody>
               {TRANSFER_ROWS.map((row, index) => (
                 <TableRow key={row.id} isSelected={index === 1}>
-                  <TableCell className="font-mono text-mono">{row.name}</TableCell>
-                  <TableCell className="text-foreground-muted">{row.size}</TableCell>
+                  <TableCell className="font-mono text-mono">
+                    {row.name}
+                  </TableCell>
+                  <TableCell className="text-foreground-muted">
+                    {row.size}
+                  </TableCell>
                   <TableCell>
                     <Badge
                       tone={
@@ -500,7 +575,9 @@ export const NavigationGallery = () => {
             </p>
           </TabsContent>
           <TabsContent value="history">
-            <p className="text-small text-foreground-muted">Past transfers on this device.</p>
+            <p className="text-small text-foreground-muted">
+              Past transfers on this device.
+            </p>
           </TabsContent>
         </Tabs>
       </ShowcaseBlock>
@@ -538,7 +615,9 @@ export const OverlayGallery = () => {
   const [showFrameNumbers, setShowFrameNumbers] = useState(true)
   const { toast } = useToast()
 
-  useCommandShortcut({ onTrigger: () => setIsPaletteOpen((current) => !current) })
+  useCommandShortcut({
+    onTrigger: () => setIsPaletteOpen((current) => !current),
+  })
 
   return (
     <ShowcaseStack>
@@ -551,8 +630,9 @@ export const OverlayGallery = () => {
             <DialogHeader>
               <DialogTitle>Cancel this transfer?</DialogTitle>
               <DialogDescription>
-                The receiving device keeps whatever frames it has already decoded, but the file
-                cannot be rebuilt until the stream finishes.
+                The receiving device keeps whatever frames it has already
+                decoded, but the file cannot be rebuilt until the stream
+                finishes.
               </DialogDescription>
             </DialogHeader>
             <DialogBody>
@@ -580,12 +660,14 @@ export const OverlayGallery = () => {
           <DrawerContent>
             <DrawerHeader>
               <DrawerTitle>Transfer settings</DrawerTitle>
-              <DrawerDescription>Applies to every new stream on this device.</DrawerDescription>
+              <DrawerDescription>
+                Applies to every new stream on this device.
+              </DrawerDescription>
             </DrawerHeader>
             <DrawerBody>
               <p className="text-small text-foreground-muted">
-                A drawer is a dialog anchored to an edge, so it inherits the same focus trap and
-                Escape handling.
+                A drawer is a dialog anchored to an edge, so it inherits the
+                same focus trap and Escape handling.
               </p>
             </DrawerBody>
           </DrawerContent>
@@ -598,10 +680,14 @@ export const OverlayGallery = () => {
           <DrawerContent side="bottom">
             <DrawerHeader>
               <DrawerTitle>Nearby devices</DrawerTitle>
-              <DrawerDescription>No pairing required. Just point a camera.</DrawerDescription>
+              <DrawerDescription>
+                No pairing required. Just point a camera.
+              </DrawerDescription>
             </DrawerHeader>
             <DrawerBody>
-              <p className="text-small text-foreground-muted">Bottom-anchored panel.</p>
+              <p className="text-small text-foreground-muted">
+                Bottom-anchored panel.
+              </p>
             </DrawerBody>
           </DrawerContent>
         </Drawer>
@@ -656,7 +742,12 @@ export const OverlayGallery = () => {
       <ShowcaseBlock label="Toast">
         <Button
           variant="secondary"
-          onClick={() => toast({ title: 'Transfer queued', description: 'Encoding 412 frames.' })}
+          onClick={() =>
+            toast({
+              title: 'Transfer queued',
+              description: 'Encoding 412 frames.',
+            })
+          }
         >
           Neutral
         </Button>
@@ -691,7 +782,10 @@ export const OverlayGallery = () => {
               tone: 'danger',
               title: 'Transfer failed',
               description: 'Too many frames were missed to rebuild the file.',
-              action: { label: 'Retry', onClick: () => toast({ title: 'Retrying transfer' }) },
+              action: {
+                label: 'Retry',
+                onClick: () => toast({ title: 'Retrying transfer' }),
+              },
             })
           }
         >
@@ -713,7 +807,10 @@ export const OverlayGallery = () => {
                 const Icon = item.icon
 
                 return (
-                  <CommandItem key={item.label} onSelect={() => setIsPaletteOpen(false)}>
+                  <CommandItem
+                    key={item.label}
+                    onSelect={() => setIsPaletteOpen(false)}
+                  >
                     <Icon size={ICON_SIZES.sm} aria-hidden="true" />
                     {item.label}
                     <CommandShortcut>{item.shortcut}</CommandShortcut>

@@ -45,7 +45,10 @@ const avatarVariants = cva(
   },
 )
 
-type AvatarProps = Omit<ComponentPropsWithoutRef<typeof AvatarPrimitive.Root>, 'children'> &
+type AvatarProps = Omit<
+  ComponentPropsWithoutRef<typeof AvatarPrimitive.Root>,
+  'children'
+> &
   VariantProps<typeof avatarVariants> & {
     src?: string
     /** Doubles as the image's alt text and the source of the fallback initials. */
@@ -75,9 +78,16 @@ export const Avatar = ({
   const initials = fallback ?? toInitials({ name })
 
   return (
-    <AvatarPrimitive.Root className={cn(avatarVariants({ size, shape }), className)} {...props}>
+    <AvatarPrimitive.Root
+      className={cn(avatarVariants({ size, shape }), className)}
+      {...props}
+    >
       {src && (
-        <AvatarPrimitive.Image src={src} alt={name} className="size-full object-cover" />
+        <AvatarPrimitive.Image
+          src={src}
+          alt={name}
+          className="size-full object-cover"
+        />
       )}
       <AvatarPrimitive.Fallback
         delayMs={src ? fallbackDelayMs : 0}

@@ -45,7 +45,9 @@ export const DesignSystemPage = () => {
       <header className="sticky top-0 z-sticky border-b border-border bg-background/80 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-0.5">
-            <h1 className="text-title text-foreground">DropWeave Design System</h1>
+            <h1 className="text-title text-foreground">
+              DropWeave Design System
+            </h1>
             <p className="text-caption text-foreground-muted">
               Every value on this page resolves through a design token.
             </p>
@@ -55,7 +57,10 @@ export const DesignSystemPage = () => {
       </header>
 
       <div className="mx-auto max-w-5xl px-6">
-        <nav aria-label="Sections" className="flex flex-wrap gap-x-4 gap-y-1 py-6">
+        <nav
+          aria-label="Sections"
+          className="flex flex-wrap gap-x-4 gap-y-1 py-6"
+        >
           {SECTIONS.map((section) => (
             <a
               key={section.id}

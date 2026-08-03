@@ -4,10 +4,7 @@ import { Toast as ToastPrimitive } from 'radix-ui'
 import { Toast, ToastViewport } from '@/components/ui/Toast'
 import { ToastContext } from '@/providers/toastContext'
 import type { ToastContextValue } from '@/providers/toastContext'
-import {
-  MAX_VISIBLE_TOASTS,
-  TOAST_REMOVE_DELAY_MS,
-} from '@/types/toast'
+import { MAX_VISIBLE_TOASTS, TOAST_REMOVE_DELAY_MS } from '@/types/toast'
 import type { ToastOptions, ToastRecord } from '@/types/toast'
 
 let toastCounter = 0
@@ -33,7 +30,10 @@ type ToastProviderProps = {
  * Pending removal timers are tracked in a ref and cleared on unmount, since a
  * timer firing after the provider is gone would try to set state on nothing.
  */
-export const ToastProvider = ({ children, swipeDirection = 'right' }: ToastProviderProps) => {
+export const ToastProvider = ({
+  children,
+  swipeDirection = 'right',
+}: ToastProviderProps) => {
   const [toasts, setToasts] = useState<ToastRecord[]>([])
   const removalTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
 
@@ -59,7 +59,9 @@ export const ToastProvider = ({ children, swipeDirection = 'right' }: ToastProvi
   const dismiss = useCallback(
     (id: string) => {
       setToasts((current) =>
-        current.map((item) => (item.id === id ? { ...item, isOpen: false } : item)),
+        current.map((item) =>
+          item.id === id ? { ...item, isOpen: false } : item,
+        ),
       )
       scheduleRemoval(id)
     },

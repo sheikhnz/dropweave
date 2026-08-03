@@ -16,7 +16,10 @@ export {
   BreadcrumbSeparator,
 } from '@/components/ui/Breadcrumb'
 export { Button } from '@/components/ui/Button'
-export { buttonVariants, iconButtonVariants } from '@/components/ui/buttonVariants'
+export {
+  buttonVariants,
+  iconButtonVariants,
+} from '@/components/ui/buttonVariants'
 export type { ButtonSize, ButtonTone } from '@/components/ui/buttonVariants'
 export {
   Card,

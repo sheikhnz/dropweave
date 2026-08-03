@@ -12,26 +12,54 @@ type TableProps = HTMLAttributes<HTMLTableElement>
  */
 export const Table = ({ className, ...props }: TableProps) => {
   return (
-    <div className="w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Table">
-      <table className={cn('w-full caption-bottom border-collapse text-small', className)} {...props} />
+    <div
+      className="w-full overflow-x-auto"
+      tabIndex={0}
+      role="region"
+      aria-label="Table"
+    >
+      <table
+        className={cn(
+          'w-full caption-bottom border-collapse text-small',
+          className,
+        )}
+        {...props}
+      />
     </div>
   )
 }
 
-export const TableHeader = ({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) => {
-  return <thead className={cn('[&_tr]:border-b [&_tr]:border-border', className)} {...props} />
-}
-
-export const TableBody = ({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) => {
+export const TableHeader = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLTableSectionElement>) => {
   return (
-    <tbody
-      className={cn('[&_tr:last-child]:border-0 [&_tr]:border-b [&_tr]:border-border', className)}
+    <thead
+      className={cn('[&_tr]:border-b [&_tr]:border-border', className)}
       {...props}
     />
   )
 }
 
-export const TableFooter = ({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) => {
+export const TableBody = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLTableSectionElement>) => {
+  return (
+    <tbody
+      className={cn(
+        '[&_tr:last-child]:border-0 [&_tr]:border-b [&_tr]:border-border',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+export const TableFooter = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLTableSectionElement>) => {
   return (
     <tfoot
       className={cn('border-t border-border bg-surface font-medium', className)}
@@ -48,7 +76,11 @@ type TableRowProps = HTMLAttributes<HTMLTableRowElement> & {
  * Selection is expressed with `aria-selected` alongside the accent wash, so the
  * state is not carried by colour alone.
  */
-export const TableRow = ({ className, isSelected = false, ...props }: TableRowProps) => {
+export const TableRow = ({
+  className,
+  isSelected = false,
+  ...props
+}: TableRowProps) => {
   return (
     <tr
       aria-selected={isSelected || undefined}
@@ -62,7 +94,10 @@ export const TableRow = ({ className, isSelected = false, ...props }: TableRowPr
   )
 }
 
-export const TableHead = ({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) => {
+export const TableHead = ({
+  className,
+  ...props
+}: ThHTMLAttributes<HTMLTableCellElement>) => {
   return (
     <th
       scope="col"
@@ -75,10 +110,26 @@ export const TableHead = ({ className, ...props }: ThHTMLAttributes<HTMLTableCel
   )
 }
 
-export const TableCell = ({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) => {
-  return <td className={cn('px-3 py-2.5 align-middle text-foreground', className)} {...props} />
+export const TableCell = ({
+  className,
+  ...props
+}: TdHTMLAttributes<HTMLTableCellElement>) => {
+  return (
+    <td
+      className={cn('px-3 py-2.5 align-middle text-foreground', className)}
+      {...props}
+    />
+  )
 }
 
-export const TableCaption = ({ className, ...props }: HTMLAttributes<HTMLTableCaptionElement>) => {
-  return <caption className={cn('mt-3 text-caption text-foreground-muted', className)} {...props} />
+export const TableCaption = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLTableCaptionElement>) => {
+  return (
+    <caption
+      className={cn('mt-3 text-caption text-foreground-muted', className)}
+      {...props}
+    />
+  )
 }

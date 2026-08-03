@@ -18,7 +18,11 @@ type BreadcrumbProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
  * gets the nesting from the list itself and does not need to hear "chevron"
  * between every step.
  */
-export const Breadcrumb = ({ className, children, ...props }: BreadcrumbProps) => {
+export const Breadcrumb = ({
+  className,
+  children,
+  ...props
+}: BreadcrumbProps) => {
   return (
     <nav aria-label={BREADCRUMB_LABEL} className={className} {...props}>
       <ol className="flex flex-wrap items-center gap-1.5 text-small text-foreground-muted">
@@ -28,15 +32,27 @@ export const Breadcrumb = ({ className, children, ...props }: BreadcrumbProps) =
   )
 }
 
-export const BreadcrumbItem = ({ className, ...props }: HTMLAttributes<HTMLLIElement>) => {
-  return <li className={cn('inline-flex items-center gap-1.5', className)} {...props} />
+export const BreadcrumbItem = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLLIElement>) => {
+  return (
+    <li
+      className={cn('inline-flex items-center gap-1.5', className)}
+      {...props}
+    />
+  )
 }
 
 type BreadcrumbLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
   asChild?: boolean
 }
 
-export const BreadcrumbLink = ({ className, asChild = false, ...props }: BreadcrumbLinkProps) => {
+export const BreadcrumbLink = ({
+  className,
+  asChild = false,
+  ...props
+}: BreadcrumbLinkProps) => {
   const Component = asChild ? Slot.Root : 'a'
 
   return (
@@ -55,7 +71,10 @@ export const BreadcrumbLink = ({ className, asChild = false, ...props }: Breadcr
  * where you already are is a dead end, and marked `aria-current` so assistive
  * technology can say so.
  */
-export const BreadcrumbPage = ({ className, ...props }: HTMLAttributes<HTMLSpanElement>) => {
+export const BreadcrumbPage = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLSpanElement>) => {
   return (
     <span
       role="link"
@@ -67,15 +86,26 @@ export const BreadcrumbPage = ({ className, ...props }: HTMLAttributes<HTMLSpanE
   )
 }
 
-export const BreadcrumbSeparator = ({ className, ...props }: HTMLAttributes<HTMLLIElement>) => {
+export const BreadcrumbSeparator = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLLIElement>) => {
   return (
-    <li role="presentation" aria-hidden="true" className={cn('text-foreground-subtle', className)} {...props}>
+    <li
+      role="presentation"
+      aria-hidden="true"
+      className={cn('text-foreground-subtle', className)}
+      {...props}
+    >
       <ChevronRight size={ICON_SIZES.sm} />
     </li>
   )
 }
 
-export const BreadcrumbEllipsis = ({ className, ...props }: HTMLAttributes<HTMLSpanElement>) => {
+export const BreadcrumbEllipsis = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLSpanElement>) => {
   return (
     <span
       role="presentation"

@@ -1,7 +1,10 @@
 import { ArrowRight, Bell, Check, Search } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { ICON_SIZES } from '@/lib/icons'
-import { ShowcaseBlock, ShowcaseStack } from '@/components/design-system/ShowcaseSection'
+import {
+  ShowcaseBlock,
+  ShowcaseStack,
+} from '@/components/design-system/ShowcaseSection'
 
 /**
  * Token catalogues for the design system page.
@@ -81,27 +84,32 @@ const STATE_TOKENS: StateSwatch[] = [
   {
     name: 'primary',
     solidClassName: 'bg-primary text-primary-foreground',
-    subtleClassName: 'bg-primary-subtle text-primary-subtle-foreground border-primary-border',
+    subtleClassName:
+      'bg-primary-subtle text-primary-subtle-foreground border-primary-border',
   },
   {
     name: 'success',
     solidClassName: 'bg-success text-success-foreground',
-    subtleClassName: 'bg-success-subtle text-success-subtle-foreground border-success-border',
+    subtleClassName:
+      'bg-success-subtle text-success-subtle-foreground border-success-border',
   },
   {
     name: 'warning',
     solidClassName: 'bg-warning text-warning-foreground',
-    subtleClassName: 'bg-warning-subtle text-warning-subtle-foreground border-warning-border',
+    subtleClassName:
+      'bg-warning-subtle text-warning-subtle-foreground border-warning-border',
   },
   {
     name: 'danger',
     solidClassName: 'bg-danger text-danger-foreground',
-    subtleClassName: 'bg-danger-subtle text-danger-subtle-foreground border-danger-border',
+    subtleClassName:
+      'bg-danger-subtle text-danger-subtle-foreground border-danger-border',
   },
   {
     name: 'info',
     solidClassName: 'bg-info text-info-foreground',
-    subtleClassName: 'bg-info-subtle text-info-subtle-foreground border-info-border',
+    subtleClassName:
+      'bg-info-subtle text-info-subtle-foreground border-info-border',
   },
 ]
 
@@ -110,8 +118,15 @@ const SwatchRow = ({ swatches }: { swatches: Swatch[] }) => {
     <div className="flex flex-wrap gap-2">
       {swatches.map((swatch) => (
         <div key={swatch.name} className="flex flex-col gap-1.5">
-          <div className={cn('size-14 rounded-sm border border-border', swatch.className)} />
-          <span className="font-mono text-caption text-foreground-muted">{swatch.name}</span>
+          <div
+            className={cn(
+              'size-14 rounded-sm border border-border',
+              swatch.className,
+            )}
+          />
+          <span className="font-mono text-caption text-foreground-muted">
+            {swatch.name}
+          </span>
         </div>
       ))}
     </div>
@@ -163,7 +178,9 @@ export const ColorTokens = () => {
                   Aa
                 </div>
               </div>
-              <span className="font-mono text-caption text-foreground-muted">{token.name}</span>
+              <span className="font-mono text-caption text-foreground-muted">
+                {token.name}
+              </span>
             </div>
           ))}
         </div>
@@ -179,14 +196,38 @@ type TypeSpecimen = {
 }
 
 const TYPE_SCALE: TypeSpecimen[] = [
-  { token: 'display', className: 'text-display', detail: '36 / 40 / 600 / -0.028em' },
-  { token: 'heading', className: 'text-heading', detail: '24 / 32 / 600 / -0.021em' },
-  { token: 'title', className: 'text-title', detail: '18 / 26 / 550 / -0.015em' },
-  { token: 'subtitle', className: 'text-subtitle', detail: '15 / 22 / 500 / -0.009em' },
+  {
+    token: 'display',
+    className: 'text-display',
+    detail: '36 / 40 / 600 / -0.028em',
+  },
+  {
+    token: 'heading',
+    className: 'text-heading',
+    detail: '24 / 32 / 600 / -0.021em',
+  },
+  {
+    token: 'title',
+    className: 'text-title',
+    detail: '18 / 26 / 550 / -0.015em',
+  },
+  {
+    token: 'subtitle',
+    className: 'text-subtitle',
+    detail: '15 / 22 / 500 / -0.009em',
+  },
   { token: 'body', className: 'text-body', detail: '14 / 22 / 400 / -0.006em' },
   { token: 'small', className: 'text-small', detail: '13 / 20 / 400 / 0' },
-  { token: 'caption', className: 'text-caption', detail: '12 / 18 / 450 / 0.005em' },
-  { token: 'mono', className: 'text-mono font-mono', detail: '13 / 20 / 400 / -0.01em' },
+  {
+    token: 'caption',
+    className: 'text-caption',
+    detail: '12 / 18 / 450 / 0.005em',
+  },
+  {
+    token: 'mono',
+    className: 'text-mono font-mono',
+    detail: '13 / 20 / 400 / -0.01em',
+  },
 ]
 
 export const TypographyTokens = () => {
@@ -198,10 +239,19 @@ export const TypographyTokens = () => {
           className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:gap-6"
         >
           <div className="flex shrink-0 flex-col gap-0.5 sm:w-40">
-            <span className="font-mono text-caption text-foreground">{specimen.token}</span>
-            <span className="font-mono text-caption text-foreground-subtle">{specimen.detail}</span>
+            <span className="font-mono text-caption text-foreground">
+              {specimen.token}
+            </span>
+            <span className="font-mono text-caption text-foreground-subtle">
+              {specimen.detail}
+            </span>
           </div>
-          <p className={cn('min-w-0 truncate text-foreground', specimen.className)}>
+          <p
+            className={cn(
+              'min-w-0 truncate text-foreground',
+              specimen.className,
+            )}
+          >
             Transfer files using only light
           </p>
         </div>
@@ -244,7 +294,10 @@ export const SpacingTokens = () => {
           <span className="w-16 shrink-0 font-mono text-caption text-foreground-subtle">
             {entry.utility}
           </span>
-          <div className="h-3 rounded-xs bg-primary" style={{ width: `var(${entry.token})` }} />
+          <div
+            className="h-3 rounded-xs bg-primary"
+            style={{ width: `var(${entry.token})` }}
+          />
         </div>
       ))}
     </div>
@@ -270,8 +323,15 @@ export const RadiusTokens = () => {
     <div className="flex flex-wrap gap-4">
       {RADIUS_TOKENS.map((token) => (
         <div key={token.name} className="flex flex-col gap-1.5">
-          <div className={cn('size-16 border border-border-strong bg-surface', token.className)} />
-          <span className="font-mono text-caption text-foreground-muted">{token.name}</span>
+          <div
+            className={cn(
+              'size-16 border border-border-strong bg-surface',
+              token.className,
+            )}
+          />
+          <span className="font-mono text-caption text-foreground-muted">
+            {token.name}
+          </span>
         </div>
       ))}
     </div>
@@ -289,7 +349,9 @@ export const ShadowTokens = () => {
               token.className,
             )}
           />
-          <span className="font-mono text-caption text-foreground-muted">{token.name}</span>
+          <span className="font-mono text-caption text-foreground-muted">
+            {token.name}
+          </span>
         </div>
       ))}
     </div>
@@ -349,7 +411,10 @@ export const IconTokens = () => {
         const Icon = specimen.icon
 
         return (
-          <div key={specimen.token} className="flex flex-col items-center gap-2">
+          <div
+            key={specimen.token}
+            className="flex flex-col items-center gap-2"
+          >
             <div className="flex size-12 items-center justify-center rounded-md border border-border bg-surface text-foreground">
               <Icon size={specimen.size} aria-hidden="true" />
             </div>

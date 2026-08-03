@@ -174,11 +174,14 @@
 
   --elevation-xs: 0 1px 2px 0 oklch(0.145 0.003 265 / 0.05);
   --elevation-sm:
-    0 1px 2px 0 oklch(0.145 0.003 265 / 0.06), 0 1px 3px 0 oklch(0.145 0.003 265 / 0.04);
+    0 1px 2px 0 oklch(0.145 0.003 265 / 0.06),
+    0 1px 3px 0 oklch(0.145 0.003 265 / 0.04);
   --elevation-md:
-    0 2px 4px -1px oklch(0.145 0.003 265 / 0.06), 0 4px 8px -2px oklch(0.145 0.003 265 / 0.05);
+    0 2px 4px -1px oklch(0.145 0.003 265 / 0.06),
+    0 4px 8px -2px oklch(0.145 0.003 265 / 0.05);
   --elevation-lg:
-    0 4px 8px -2px oklch(0.145 0.003 265 / 0.07), 0 12px 24px -4px oklch(0.145 0.003 265 / 0.06);
+    0 4px 8px -2px oklch(0.145 0.003 265 / 0.07),
+    0 12px 24px -4px oklch(0.145 0.003 265 / 0.06);
 }
 
 /* ---------------------------------------------------------------------------
@@ -236,9 +239,12 @@
   --overlay: oklch(0 0 0 / 0.65);
 
   --elevation-xs: 0 1px 2px 0 oklch(0 0 0 / 0.3);
-  --elevation-sm: 0 1px 2px 0 oklch(0 0 0 / 0.4), 0 1px 3px 0 oklch(0 0 0 / 0.3);
-  --elevation-md: 0 2px 4px -1px oklch(0 0 0 / 0.4), 0 4px 8px -2px oklch(0 0 0 / 0.35);
-  --elevation-lg: 0 4px 8px -2px oklch(0 0 0 / 0.45), 0 12px 24px -4px oklch(0 0 0 / 0.4);
+  --elevation-sm:
+    0 1px 2px 0 oklch(0 0 0 / 0.4), 0 1px 3px 0 oklch(0 0 0 / 0.3);
+  --elevation-md:
+    0 2px 4px -1px oklch(0 0 0 / 0.4), 0 4px 8px -2px oklch(0 0 0 / 0.35);
+  --elevation-lg:
+    0 4px 8px -2px oklch(0 0 0 / 0.45), 0 12px 24px -4px oklch(0 0 0 / 0.4);
 }
 
 /* ---------------------------------------------------------------------------
@@ -457,9 +463,11 @@
 
 @theme {
   --font-sans:
-    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, sans-serif;
   --font-mono:
-    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, 'SF Mono', Menlo,
+    Consolas, monospace;
 
   --radius-*: initial;
   --radius-xs: 2px;
@@ -520,13 +528,16 @@
   --animate-popover-in: popover-in var(--duration-fast) var(--ease-out);
   --animate-popover-out: popover-out var(--duration-fast) var(--ease-in);
   --animate-slide-in-right: slide-in-right var(--duration-slow) var(--ease-out);
-  --animate-slide-out-right: slide-out-right var(--duration-normal) var(--ease-in);
+  --animate-slide-out-right: slide-out-right var(--duration-normal)
+    var(--ease-in);
   --animate-slide-in-left: slide-in-left var(--duration-slow) var(--ease-out);
   --animate-slide-out-left: slide-out-left var(--duration-normal) var(--ease-in);
   --animate-slide-in-top: slide-in-top var(--duration-slow) var(--ease-out);
   --animate-slide-out-top: slide-out-top var(--duration-normal) var(--ease-in);
-  --animate-slide-in-bottom: slide-in-bottom var(--duration-slow) var(--ease-out);
-  --animate-slide-out-bottom: slide-out-bottom var(--duration-normal) var(--ease-in);
+  --animate-slide-in-bottom: slide-in-bottom var(--duration-slow)
+    var(--ease-out);
+  --animate-slide-out-bottom: slide-out-bottom var(--duration-normal)
+    var(--ease-in);
   --animate-toast-in: toast-in var(--duration-slow) var(--ease-out);
   --animate-toast-out: toast-out var(--duration-normal) var(--ease-in);
   --animate-indeterminate: indeterminate 1.4s var(--ease-standard) infinite;

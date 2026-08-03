@@ -88,7 +88,9 @@ export const ThemeControls = () => {
               onClick={() => setAccent(accentColor)}
               className={cn(
                 'inline-flex size-6 cursor-pointer items-center justify-center rounded-sm transition-colors duration-fast ease-standard focus-ring',
-                isActive ? 'bg-surface-elevated shadow-xs' : 'hover:bg-surface-hover',
+                isActive
+                  ? 'bg-surface-elevated shadow-xs'
+                  : 'hover:bg-surface-hover',
               )}
             >
               {/*

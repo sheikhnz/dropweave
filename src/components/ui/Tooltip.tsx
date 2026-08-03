@@ -5,7 +5,9 @@ import { POPOVER_MOTION } from '@/components/ui/overlayStyles'
 
 const DEFAULT_DELAY_DURATION = 250
 
-type TooltipProviderProps = ComponentPropsWithoutRef<typeof TooltipPrimitive.Provider>
+type TooltipProviderProps = ComponentPropsWithoutRef<
+  typeof TooltipPrimitive.Provider
+>
 
 /**
  * Optional app-level wrapper. Mounting one near the root lets tooltips share a
@@ -58,7 +60,11 @@ export const Tooltip = ({
 }: TooltipProps) => {
   return (
     <TooltipPrimitive.Provider delayDuration={delayDuration}>
-      <TooltipPrimitive.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+      <TooltipPrimitive.Root
+        open={open}
+        defaultOpen={defaultOpen}
+        onOpenChange={onOpenChange}
+      >
         <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Content

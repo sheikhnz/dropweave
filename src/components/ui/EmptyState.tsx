@@ -5,18 +5,21 @@ import { cn } from '@/lib/cn'
 import { ICON_SIZES } from '@/lib/icons'
 import type { LucideIcon } from '@/lib/icons'
 
-const emptyStateVariants = cva('flex flex-col items-center justify-center text-center', {
-  variants: {
-    size: {
-      sm: 'gap-2 px-4 py-8',
-      md: 'gap-3 px-6 py-12',
-      lg: 'gap-3 px-8 py-20',
+const emptyStateVariants = cva(
+  'flex flex-col items-center justify-center text-center',
+  {
+    variants: {
+      size: {
+        sm: 'gap-2 px-4 py-8',
+        md: 'gap-3 px-6 py-12',
+        lg: 'gap-3 px-8 py-20',
+      },
+    },
+    defaultVariants: {
+      size: 'md',
     },
   },
-  defaultVariants: {
-    size: 'md',
-  },
-})
+)
 
 type EmptyStateProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> &
   VariantProps<typeof emptyStateVariants> & {
@@ -56,7 +59,9 @@ export const EmptyState = ({
       <div className="flex flex-col gap-1">
         <p className="text-subtitle text-foreground">{title}</p>
         {description && (
-          <p className="max-w-sm text-small text-foreground-muted">{description}</p>
+          <p className="max-w-sm text-small text-foreground-muted">
+            {description}
+          </p>
         )}
       </div>
       {action && <div className="mt-1 flex items-center gap-2">{action}</div>}

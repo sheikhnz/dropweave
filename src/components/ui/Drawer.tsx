@@ -37,11 +37,13 @@ const drawerContentVariants = cva(
       },
       {
         side: 'left',
-        class: 'data-[state=open]:animate-slide-in-left data-[state=closed]:animate-slide-out-left',
+        class:
+          'data-[state=open]:animate-slide-in-left data-[state=closed]:animate-slide-out-left',
       },
       {
         side: 'top',
-        class: 'data-[state=open]:animate-slide-in-top data-[state=closed]:animate-slide-out-top',
+        class:
+          'data-[state=open]:animate-slide-in-top data-[state=closed]:animate-slide-out-top',
       },
       {
         side: 'bottom',
@@ -61,7 +63,9 @@ export const DrawerTrigger = DialogPrimitive.Trigger
 
 export const DrawerClose = DialogPrimitive.Close
 
-type DrawerContentProps = ComponentPropsWithoutRef<typeof DialogPrimitive.Content> &
+type DrawerContentProps = ComponentPropsWithoutRef<
+  typeof DialogPrimitive.Content
+> &
   VariantProps<typeof drawerContentVariants> & {
     hideCloseButton?: boolean
   }
@@ -83,7 +87,10 @@ export const DrawerContent = ({
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={OVERLAY_BACKDROP} />
-      <DialogPrimitive.Content className={cn(drawerContentVariants({ side }), className)} {...props}>
+      <DialogPrimitive.Content
+        className={cn(drawerContentVariants({ side }), className)}
+        {...props}
+      >
         {children}
         {!hideCloseButton && (
           <DialogPrimitive.Close
@@ -98,10 +105,16 @@ export const DrawerContent = ({
   )
 }
 
-export const DrawerHeader = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => {
+export const DrawerHeader = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) => {
   return (
     <div
-      className={cn('flex flex-col gap-1.5 border-b border-border p-5 pr-12', className)}
+      className={cn(
+        'flex flex-col gap-1.5 border-b border-border p-5 pr-12',
+        className,
+      )}
       {...props}
     />
   )
@@ -112,7 +125,10 @@ export const DrawerTitle = ({
   ...props
 }: ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) => {
   return (
-    <DialogPrimitive.Title className={cn('text-title text-foreground', className)} {...props} />
+    <DialogPrimitive.Title
+      className={cn('text-title text-foreground', className)}
+      {...props}
+    />
   )
 }
 
@@ -128,11 +144,22 @@ export const DrawerDescription = ({
   )
 }
 
-export const DrawerBody = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => {
-  return <div className={cn('min-h-0 flex-1 overflow-y-auto p-5', className)} {...props} />
+export const DrawerBody = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) => {
+  return (
+    <div
+      className={cn('min-h-0 flex-1 overflow-y-auto p-5', className)}
+      {...props}
+    />
+  )
 }
 
-export const DrawerFooter = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => {
+export const DrawerFooter = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) => {
   return (
     <div
       className={cn(

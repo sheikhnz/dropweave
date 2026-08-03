@@ -52,7 +52,9 @@ export const CommandPalette = ({
         <DialogPrimitive.Content className={PALETTE_CONTENT}>
           <VisuallyHidden.Root>
             <DialogPrimitive.Title>{title}</DialogPrimitive.Title>
-            <DialogPrimitive.Description>{description}</DialogPrimitive.Description>
+            <DialogPrimitive.Description>
+              {description}
+            </DialogPrimitive.Description>
           </VisuallyHidden.Root>
           <CommandPrimitive loop>{children}</CommandPrimitive>
         </DialogPrimitive.Content>
@@ -70,7 +72,11 @@ export const CommandInput = ({
 }: CommandInputProps) => {
   return (
     <div className="flex items-center gap-2 border-b border-border px-3">
-      <Search size={ICON_SIZES.sm} aria-hidden="true" className="shrink-0 text-foreground-subtle" />
+      <Search
+        size={ICON_SIZES.sm}
+        aria-hidden="true"
+        className="shrink-0 text-foreground-subtle"
+      />
       <CommandPrimitive.Input
         placeholder={placeholder}
         className={cn(
@@ -89,7 +95,10 @@ export const CommandList = ({
 }: ComponentPropsWithoutRef<typeof CommandPrimitive.List>) => {
   return (
     <CommandPrimitive.List
-      className={cn('max-h-80 overflow-x-hidden overflow-y-auto p-1', className)}
+      className={cn(
+        'max-h-80 overflow-x-hidden overflow-y-auto p-1',
+        className,
+      )}
       {...props}
     />
   )
@@ -101,7 +110,10 @@ export const CommandEmpty = ({
 }: ComponentPropsWithoutRef<typeof CommandPrimitive.Empty>) => {
   return (
     <CommandPrimitive.Empty
-      className={cn('py-8 text-center text-small text-foreground-muted', className)}
+      className={cn(
+        'py-8 text-center text-small text-foreground-muted',
+        className,
+      )}
       {...props}
     />
   )
@@ -151,7 +163,10 @@ export const CommandSeparator = ({
   ...props
 }: ComponentPropsWithoutRef<typeof CommandPrimitive.Separator>) => {
   return (
-    <CommandPrimitive.Separator className={cn('-mx-1 my-1 h-px bg-border', className)} {...props} />
+    <CommandPrimitive.Separator
+      className={cn('-mx-1 my-1 h-px bg-border', className)}
+      {...props}
+    />
   )
 }
 
@@ -161,17 +176,26 @@ export const CommandLoading = ({
 }: ComponentPropsWithoutRef<typeof CommandPrimitive.Loading>) => {
   return (
     <CommandPrimitive.Loading
-      className={cn('py-8 text-center text-small text-foreground-muted', className)}
+      className={cn(
+        'py-8 text-center text-small text-foreground-muted',
+        className,
+      )}
       {...props}
     />
   )
 }
 
-export const CommandShortcut = ({ className, ...props }: HTMLAttributes<HTMLSpanElement>) => {
+export const CommandShortcut = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLSpanElement>) => {
   return (
     <span
       aria-hidden="true"
-      className={cn('ml-auto pl-4 font-mono text-caption text-foreground-subtle', className)}
+      className={cn(
+        'ml-auto pl-4 font-mono text-caption text-foreground-subtle',
+        className,
+      )}
       {...props}
     />
   )

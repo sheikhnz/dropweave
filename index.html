@@ -20,7 +20,8 @@
           const accent = localStorage.getItem('dropweave.accent') ?? 'blue'
           const isDark =
             mode === 'dark' ||
-            (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+            (mode !== 'light' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
 
           root.classList.toggle('dark', isDark)
           root.style.colorScheme = isDark ? 'dark' : 'light'

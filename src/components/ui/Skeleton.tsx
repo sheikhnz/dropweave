@@ -21,7 +21,8 @@ const skeletonVariants = cva('animate-shimmer bg-surface-hover', {
   },
 })
 
-type SkeletonProps = HTMLAttributes<HTMLDivElement> & VariantProps<typeof skeletonVariants>
+type SkeletonProps = HTMLAttributes<HTMLDivElement> &
+  VariantProps<typeof skeletonVariants>
 
 /**
  * Placeholder for content that has not arrived yet.

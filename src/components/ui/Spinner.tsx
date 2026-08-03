@@ -40,7 +40,12 @@ type SpinnerProps = Omit<SVGProps<SVGSVGElement>, 'children'> &
  * which keeps the silhouette stable while it rotates. Stroke width matches
  * Lucide's so it sits comfortably beside icons.
  */
-export const Spinner = ({ className, size, label = SPINNER_LABEL, ...props }: SpinnerProps) => {
+export const Spinner = ({
+  className,
+  size,
+  label = SPINNER_LABEL,
+  ...props
+}: SpinnerProps) => {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -52,7 +57,14 @@ export const Spinner = ({ className, size, label = SPINNER_LABEL, ...props }: Sp
       className={cn(spinnerVariants({ size }), className)}
       {...props}
     >
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.25" opacity="0.2" />
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        opacity="0.2"
+      />
       <path
         d="M21 12a9 9 0 0 0-9-9"
         stroke="currentColor"

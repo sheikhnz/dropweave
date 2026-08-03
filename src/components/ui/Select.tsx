@@ -3,7 +3,11 @@ import { Select as SelectPrimitive } from 'radix-ui'
 import type { ComponentPropsWithoutRef } from 'react'
 import { cn } from '@/lib/cn'
 import { ICON_SIZES } from '@/lib/icons'
-import { FIELD_BASE, FIELD_INVALID, FIELD_SIZES } from '@/components/ui/fieldStyles'
+import {
+  FIELD_BASE,
+  FIELD_INVALID,
+  FIELD_SIZES,
+} from '@/components/ui/fieldStyles'
 import type { FieldSize } from '@/components/ui/fieldStyles'
 import {
   MENU_CONTENT_PADDING,
@@ -16,7 +20,8 @@ import {
   POPOVER_SURFACE,
 } from '@/components/ui/overlayStyles'
 
-const SCROLL_BUTTON_BASE = 'flex cursor-default items-center justify-center py-1 text-foreground-subtle'
+const SCROLL_BUTTON_BASE =
+  'flex cursor-default items-center justify-center py-1 text-foreground-subtle'
 
 /**
  * Listbox with a custom-rendered popup.
@@ -32,7 +37,9 @@ export const SelectGroup = SelectPrimitive.Group
 
 export const SelectValue = SelectPrimitive.Value
 
-type SelectTriggerProps = ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> & {
+type SelectTriggerProps = ComponentPropsWithoutRef<
+  typeof SelectPrimitive.Trigger
+> & {
   size?: FieldSize
   isInvalid?: boolean
 }
@@ -62,13 +69,19 @@ export const SelectTrigger = ({
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDown size={ICON_SIZES.sm} aria-hidden="true" className="shrink-0 opacity-60" />
+        <ChevronDown
+          size={ICON_SIZES.sm}
+          aria-hidden="true"
+          className="shrink-0 opacity-60"
+        />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )
 }
 
-type SelectContentProps = ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
+type SelectContentProps = ComponentPropsWithoutRef<
+  typeof SelectPrimitive.Content
+>
 
 /**
  * Defaults to `popper` positioning, which keeps the list anchored below the
@@ -101,7 +114,8 @@ export const SelectContent = ({
         <SelectPrimitive.Viewport
           className={cn(
             MENU_CONTENT_PADDING,
-            position === 'popper' && 'w-full min-w-[var(--radix-select-trigger-width)]',
+            position === 'popper' &&
+              'w-full min-w-[var(--radix-select-trigger-width)]',
           )}
         >
           {children}
@@ -138,12 +152,19 @@ export const SelectLabel = ({
   className,
   ...props
 }: ComponentPropsWithoutRef<typeof SelectPrimitive.Label>) => {
-  return <SelectPrimitive.Label className={cn(MENU_LABEL, className)} {...props} />
+  return (
+    <SelectPrimitive.Label className={cn(MENU_LABEL, className)} {...props} />
+  )
 }
 
 export const SelectSeparator = ({
   className,
   ...props
 }: ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>) => {
-  return <SelectPrimitive.Separator className={cn(MENU_SEPARATOR, className)} {...props} />
+  return (
+    <SelectPrimitive.Separator
+      className={cn(MENU_SEPARATOR, className)}
+      {...props}
+    />
+  )
 }

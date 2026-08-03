@@ -3,7 +3,13 @@
  * component.
  */
 
-export const TOAST_TONES = ['neutral', 'success', 'warning', 'danger', 'info'] as const
+export const TOAST_TONES = [
+  'neutral',
+  'success',
+  'warning',
+  'danger',
+  'info',
+] as const
 
 export type ToastTone = (typeof TOAST_TONES)[number]
 

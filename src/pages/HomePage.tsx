@@ -14,7 +14,8 @@ export const HomePage = () => {
       <div className="flex flex-col gap-3">
         <h1 className="text-display text-foreground">DropWeave</h1>
         <p className="max-w-md text-body text-foreground-muted">
-          Send files between any two devices with a screen and a camera, using nothing but light.
+          Send files between any two devices with a screen and a camera, using
+          nothing but light.
         </p>
       </div>
     </main>

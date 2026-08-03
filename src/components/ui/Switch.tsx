@@ -54,7 +54,10 @@ type SwitchProps = ComponentPropsWithoutRef<typeof SwitchPrimitive.Root> &
  */
 export const Switch = ({ className, size, ...props }: SwitchProps) => {
   return (
-    <SwitchPrimitive.Root className={cn(switchRootVariants({ size }), className)} {...props}>
+    <SwitchPrimitive.Root
+      className={cn(switchRootVariants({ size }), className)}
+      {...props}
+    >
       <SwitchPrimitive.Thumb className={switchThumbVariants({ size })} />
     </SwitchPrimitive.Root>
   )

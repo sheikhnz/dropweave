@@ -26,7 +26,8 @@ const cardVariants = cva('rounded-md border', {
   },
 })
 
-type CardProps = HTMLAttributes<HTMLDivElement> & VariantProps<typeof cardVariants>
+type CardProps = HTMLAttributes<HTMLDivElement> &
+  VariantProps<typeof cardVariants>
 
 /**
  * Container that groups related content behind a single boundary.
@@ -34,31 +35,66 @@ type CardProps = HTMLAttributes<HTMLDivElement> & VariantProps<typeof cardVarian
  * Padding lives on `CardHeader`, `CardContent`, and `CardFooter` rather than on
  * the card itself, so a table or image can still run edge to edge.
  */
-export const Card = ({ className, variant, interactive, ...props }: CardProps) => {
-  return <div className={cn(cardVariants({ variant, interactive }), className)} {...props} />
+export const Card = ({
+  className,
+  variant,
+  interactive,
+  ...props
+}: CardProps) => {
+  return (
+    <div
+      className={cn(cardVariants({ variant, interactive }), className)}
+      {...props}
+    />
+  )
 }
 
-export const CardHeader = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => {
+export const CardHeader = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) => {
   return <div className={cn('flex flex-col gap-1 p-4', className)} {...props} />
 }
 
-export const CardTitle = ({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) => {
-  return <h3 className={cn('text-title text-foreground', className)} {...props} />
+export const CardTitle = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLHeadingElement>) => {
+  return (
+    <h3 className={cn('text-title text-foreground', className)} {...props} />
+  )
 }
 
-export const CardDescription = ({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) => {
-  return <p className={cn('text-small text-foreground-muted', className)} {...props} />
+export const CardDescription = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLParagraphElement>) => {
+  return (
+    <p
+      className={cn('text-small text-foreground-muted', className)}
+      {...props}
+    />
+  )
 }
 
 /** Sits under a header, so its top padding is already supplied. */
-export const CardContent = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => {
+export const CardContent = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) => {
   return <div className={cn('p-4 pt-0', className)} {...props} />
 }
 
-export const CardFooter = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => {
+export const CardFooter = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) => {
   return (
     <div
-      className={cn('flex items-center gap-2 border-t border-border px-4 py-3', className)}
+      className={cn(
+        'flex items-center gap-2 border-t border-border px-4 py-3',
+        className,
+      )}
       {...props}
     />
   )
