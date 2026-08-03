@@ -58,6 +58,11 @@ type EncodedStream =
 /**
  * Builds the framed QR matrix stream: metadata as frame 0, then data chunks.
  */
+/**
+ * Generates a random unsigned 32-bit session id for one transfer stream.
+ */
+const createSessionId = (): number => crypto.getRandomValues(new Uint32Array(1))[0]!
+
 const encodeTransferStream = async (
   payload: SelectedPayload,
 ): Promise<QrMatrix[]> => {
@@ -69,10 +74,12 @@ const encodeTransferStream = async (
   })
   const dataChunks = chunkFile(payload.bytes)
   const totalFrames = dataChunks.length + 1
+  const sessionId = createSessionId()
 
   const matrices: QrMatrix[] = [
     encodeQrBytes(
       packFrame({
+        sessionId,
         frameIndex: 0,
         totalFrames,
         payload: metadata,
@@ -84,6 +91,7 @@ const encodeTransferStream = async (
     matrices.push(
       encodeQrBytes(
         packFrame({
+          sessionId,
           frameIndex: chunkIndex + 1,
           totalFrames,
           payload: dataChunks[chunkIndex]!,

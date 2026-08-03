@@ -1,6 +1,7 @@
 import type { TransferFrame } from '@/lib/transfer/frameCodec'
 
 export type ChunkStore = {
+  sessionId: number | null
   totalFrames: number | null
   chunks: Map<number, Uint8Array>
 }
@@ -9,12 +10,13 @@ export type ChunkStore = {
  * Creates an empty collector for optically received QR payloads.
  */
 export const createChunkStore = (): ChunkStore => ({
+  sessionId: null,
   totalFrames: null,
   chunks: new Map(),
 })
 
 /**
- * Stores a framed payload by index. Resets the store when `totalFrames`
+ * Stores a framed payload by index. Resets the store when `sessionId`
  * changes, treating that as the start of a new transfer.
  *
  * Duplicate indices keep the first payload received.
@@ -23,8 +25,9 @@ export const addChunk = (
   store: ChunkStore,
   frame: TransferFrame,
 ): ChunkStore => {
-  if (store.totalFrames !== null && store.totalFrames !== frame.totalFrames) {
+  if (store.sessionId !== null && store.sessionId !== frame.sessionId) {
     const nextStore = createChunkStore()
+    nextStore.sessionId = frame.sessionId
     nextStore.totalFrames = frame.totalFrames
     nextStore.chunks.set(frame.frameIndex, frame.payload.slice())
     return nextStore
@@ -38,6 +41,7 @@ export const addChunk = (
   chunks.set(frame.frameIndex, frame.payload.slice())
 
   return {
+    sessionId: frame.sessionId,
     totalFrames: frame.totalFrames,
     chunks,
   }
