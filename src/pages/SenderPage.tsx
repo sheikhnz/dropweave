@@ -19,6 +19,7 @@ import { encodeQrBytes, textToBytes } from '@/lib/qr/encodeQr'
 import type { QrMatrix } from '@/lib/qr/encodeQr'
 import { chunkFile } from '@/lib/transfer/chunkFile'
 import { CHUNK_SIZE, DISPLAY_FPS } from '@/lib/transfer/constants'
+import { packFrame } from '@/lib/transfer/frameCodec'
 
 const PAGE_TITLE = 'Send a file'
 const PAGE_DESCRIPTION =
@@ -67,7 +68,16 @@ export const SenderPage = () => {
 
     try {
       const chunks = chunkFile(payload.bytes)
-      const matrices = chunks.map((chunk) => encodeQrBytes(chunk))
+      const totalFrames = chunks.length
+      const matrices = chunks.map((chunk, frameIndex) =>
+        encodeQrBytes(
+          packFrame({
+            frameIndex,
+            totalFrames,
+            payload: chunk,
+          }),
+        ),
+      )
 
       return { matrices, error: null }
     } catch (error) {

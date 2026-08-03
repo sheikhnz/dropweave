@@ -21,25 +21,37 @@ const CAMERA_ERROR_MESSAGE =
 
 type CameraPreviewProps = {
   className?: string
+  onVideoReady?: (video: HTMLVideoElement | null) => void
 }
 
 /**
  * Opens the device camera via `getUserMedia` and renders a live video preview.
  *
- * Stops all media tracks on unmount. Decoding is intentionally out of scope.
+ * Notifies the parent when the video element is ready for frame sampling, and
+ * clears that reference on error or unmount. Stops all media tracks on unmount.
  */
-export const CameraPreview = ({ className }: CameraPreviewProps) => {
+export const CameraPreview = ({
+  className,
+  onVideoReady,
+}: CameraPreviewProps) => {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const onVideoReadyRef = useRef(onVideoReady)
   const [isStarting, setIsStarting] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    onVideoReadyRef.current = onVideoReady
+  }, [onVideoReady])
 
   useEffect(() => {
     if (!navigator.mediaDevices?.getUserMedia) {
       setIsStarting(false)
       setErrorMessage(UNSUPPORTED_MESSAGE)
+      onVideoReadyRef.current?.(null)
       return
     }
 
+    const video = videoRef.current
     let stream: MediaStream | null = null
     let isCancelled = false
 
@@ -52,7 +64,6 @@ export const CameraPreview = ({ className }: CameraPreviewProps) => {
           return
         }
 
-        const video = videoRef.current
         if (!video) {
           stream.getTracks().forEach((track) => track.stop())
           return
@@ -63,6 +74,7 @@ export const CameraPreview = ({ className }: CameraPreviewProps) => {
 
         if (!isCancelled) {
           setIsStarting(false)
+          onVideoReadyRef.current?.(video)
         }
       } catch (error) {
         if (isCancelled) {
@@ -75,6 +87,7 @@ export const CameraPreview = ({ className }: CameraPreviewProps) => {
             ? PERMISSION_DENIED_MESSAGE
             : CAMERA_ERROR_MESSAGE,
         )
+        onVideoReadyRef.current?.(null)
       }
     }
 
@@ -82,8 +95,8 @@ export const CameraPreview = ({ className }: CameraPreviewProps) => {
 
     return () => {
       isCancelled = true
+      onVideoReadyRef.current?.(null)
 
-      const video = videoRef.current
       if (video) {
         video.srcObject = null
       }
