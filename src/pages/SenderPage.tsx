@@ -12,27 +12,34 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui'
+import { useQrPlayback } from '@/hooks/useQrPlayback'
 import { formatBytes } from '@/lib/formatBytes'
 import { ICON_SIZES } from '@/lib/icons'
 import { encodeQrBytes, textToBytes } from '@/lib/qr/encodeQr'
+import type { QrMatrix } from '@/lib/qr/encodeQr'
+import { chunkFile } from '@/lib/transfer/chunkFile'
+import { CHUNK_SIZE, DISPLAY_FPS } from '@/lib/transfer/constants'
 
 const PAGE_TITLE = 'Send a file'
 const PAGE_DESCRIPTION =
-  'Load binary data, encode it as a QR code, and display it on screen.'
+  'Load binary data, split it into 512-byte chunks, and stream each chunk as a QR code.'
 const READ_ERROR_MESSAGE = 'Could not read that file. Try another one.'
 const CLEAR_LABEL = 'Clear'
 const BACK_HOME_LABEL = 'Back'
 const FILENAME_LABEL = 'Filename'
 const SIZE_LABEL = 'Size'
 const TOTAL_BYTES_LABEL = 'Total bytes'
-const QR_VERSION_LABEL = 'QR version'
+const CHUNK_SIZE_LABEL = 'Chunk size'
+const TOTAL_FRAMES_LABEL = 'Total frames'
+const CURRENT_FRAME_LABEL = 'Current frame'
+const FRAME_RATE_LABEL = 'Frame rate'
 const SAMPLE_LABEL = 'Try sample text'
 const SAMPLE_TEXT = 'DropWeave'
 const SAMPLE_NAME = 'sample.txt'
-const QR_SECTION_TITLE = 'QR preview'
+const QR_SECTION_TITLE = 'QR stream'
 const QR_SECTION_DESCRIPTION =
-  'Encoded from a Uint8Array in byte mode and rendered on canvas.'
-const QR_CANVAS_LABEL = 'Encoded QR code'
+  'Each 512-byte chunk is encoded as one QR and played in a loop at 15 FPS.'
+const QR_CANVAS_LABEL = 'Encoded QR code stream'
 
 type SelectedPayload = {
   name: string
@@ -40,31 +47,45 @@ type SelectedPayload = {
   bytes: Uint8Array
 }
 
+type EncodedStream =
+  | { matrices: QrMatrix[]; error: null }
+  | { matrices: null; error: string }
+
 /**
- * Sender entry point: load binary bytes, encode them as a QR, and preview it.
- *
- * Starts with a small UTF-8 sample so the binary path can be verified before
- * larger file streams are layered on.
+ * Sender entry point: load binary bytes, chunk them, encode each as a QR, and
+ * play the resulting frame stream on screen.
  */
 export const SenderPage = () => {
   const [payload, setPayload] = useState<SelectedPayload | null>(null)
   const [isReading, setIsReading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  const qrMatrix = useMemo(() => {
+  const encodedStream = useMemo((): EncodedStream | null => {
     if (!payload) {
       return null
     }
 
     try {
-      return encodeQrBytes(payload.bytes)
+      const chunks = chunkFile(payload.bytes)
+      const matrices = chunks.map((chunk) => encodeQrBytes(chunk))
+
+      return { matrices, error: null }
     } catch (error) {
       return {
+        matrices: null,
         error:
           error instanceof Error ? error.message : READ_ERROR_MESSAGE,
       }
     }
   }, [payload])
+
+  const matrices = encodedStream?.matrices ?? []
+  const frameIndex = useQrPlayback({
+    frameCount: matrices.length,
+    fps: DISPLAY_FPS,
+    enabled: matrices.length > 0,
+  })
+  const currentMatrix = matrices[frameIndex] ?? null
 
   const handleFile = useCallback(async (file: File) => {
     setIsReading(true)
@@ -103,10 +124,9 @@ export const SenderPage = () => {
     setErrorMessage(null)
   }, [])
 
-  const encodeError =
-    qrMatrix && 'error' in qrMatrix ? qrMatrix.error : null
-  const matrix =
-    qrMatrix && !('error' in qrMatrix) ? qrMatrix : null
+  const encodeError = encodedStream?.error ?? null
+  const totalFrames = matrices.length
+  const displayFrameNumber = totalFrames > 0 ? frameIndex + 1 : 0
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-6 px-6 py-10">
@@ -161,13 +181,31 @@ export const SenderPage = () => {
                     {payload.bytes.byteLength.toLocaleString()}
                   </dd>
                 </div>
-                {matrix && (
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-foreground-muted">{CHUNK_SIZE_LABEL}</dt>
+                  <dd className="text-mono text-foreground">
+                    {CHUNK_SIZE.toLocaleString()} B
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-foreground-muted">{TOTAL_FRAMES_LABEL}</dt>
+                  <dd className="text-mono text-foreground">
+                    {totalFrames.toLocaleString()}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-foreground-muted">{FRAME_RATE_LABEL}</dt>
+                  <dd className="text-mono text-foreground">
+                    {DISPLAY_FPS} FPS
+                  </dd>
+                </div>
+                {totalFrames > 0 && (
                   <div className="flex items-baseline justify-between gap-4">
                     <dt className="text-foreground-muted">
-                      {QR_VERSION_LABEL}
+                      {CURRENT_FRAME_LABEL}
                     </dt>
                     <dd className="text-mono text-foreground">
-                      {matrix.version}
+                      Frame {displayFrameNumber} / {totalFrames}
                     </dd>
                   </div>
                 )}
@@ -180,7 +218,7 @@ export const SenderPage = () => {
             </CardFooter>
           </Card>
 
-          {matrix && (
+          {currentMatrix && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -192,8 +230,14 @@ export const SenderPage = () => {
                 </CardTitle>
                 <CardDescription>{QR_SECTION_DESCRIPTION}</CardDescription>
               </CardHeader>
-              <CardContent>
-                <QrCanvas matrix={matrix} label={QR_CANVAS_LABEL} />
+              <CardContent className="flex flex-col gap-3">
+                <QrCanvas matrix={currentMatrix} label={QR_CANVAS_LABEL} />
+                <p
+                  className="text-center text-mono text-small text-foreground"
+                  aria-live="polite"
+                >
+                  Frame {displayFrameNumber} / {totalFrames}
+                </p>
               </CardContent>
             </Card>
           )}
