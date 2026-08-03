@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, Download } from 'lucide-react'
+import { ArrowLeft, Download, FileCheck2 } from 'lucide-react'
 import { CameraPreview } from '@/components/receiver/CameraPreview'
 import { Button, Progress } from '@/components/ui'
 import {
@@ -22,9 +22,9 @@ const RECEIVED_PACKETS_LABEL = 'Unique LT packets'
 const CHECKSUM_LABEL = 'Checksum'
 const FILE_INFO_LABEL = 'File info'
 const DOWNLOAD_LABEL = 'Download file'
-const FILENAME_LABEL = 'Filename'
-const SIZE_LABEL = 'Size'
+const RECEIVED_TITLE = 'File received'
 const SHA256_LABEL = 'SHA-256'
+const PREVIEW_ALT_PREFIX = 'Received file preview:'
 
 const CHECKSUM_STATUS_LABELS: Record<ChecksumStatus, string> = {
   waiting: 'Waiting for frames',
@@ -62,14 +62,27 @@ const mimeTypeForFileName = (fileName: string): string => {
 }
 
 /**
+ * Returns true when the transfer should be previewed as an image.
+ */
+const isImageFileName = (fileName: string): boolean =>
+  mimeTypeForFileName(fileName).startsWith('image/')
+
+/**
+ * Builds a Blob for a verified transfer.
+ */
+const transferToBlob = (transfer: ReconstructedTransfer): Blob => {
+  const bytes = new Uint8Array(transfer.bytes.byteLength)
+  bytes.set(transfer.bytes)
+  return new Blob([bytes], {
+    type: mimeTypeForFileName(transfer.fileName),
+  })
+}
+
+/**
  * Triggers a browser download for the reconstructed, checksum-verified file.
  */
 const downloadTransfer = (transfer: ReconstructedTransfer) => {
-  const bytes = new Uint8Array(transfer.bytes.byteLength)
-  bytes.set(transfer.bytes)
-  const blob = new Blob([bytes], {
-    type: mimeTypeForFileName(transfer.fileName),
-  })
+  const blob = transferToBlob(transfer)
   const objectUrl = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = objectUrl
@@ -93,6 +106,10 @@ const expectedSymbolCountFor = (sourceBlockCount: number): number =>
  */
 export const ReceiverPage = () => {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null)
+  const [completedTransfer, setCompletedTransfer] =
+    useState<ReconstructedTransfer | null>(null)
+  const isComplete = completedTransfer !== null
+
   const {
     lastEsi,
     sourceBlockCount,
@@ -103,20 +120,42 @@ export const ReceiverPage = () => {
     errorMessage,
   } = useQrScan({
     video,
-    enabled: video !== null,
+    enabled: video !== null && !isComplete,
   })
+
+  useEffect(() => {
+    if (checksumStatus === 'verified' && transfer) {
+      setCompletedTransfer(transfer)
+    }
+  }, [checksumStatus, transfer])
+
+  const previewUrl = useMemo(() => {
+    if (!completedTransfer || !isImageFileName(completedTransfer.fileName)) {
+      return null
+    }
+
+    return URL.createObjectURL(transferToBlob(completedTransfer))
+  }, [completedTransfer])
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl)
+      }
+    }
+  }, [previewUrl])
 
   const handleVideoReady = useCallback((nextVideo: HTMLVideoElement | null) => {
     setVideo(nextVideo)
   }, [])
 
   const handleDownload = useCallback(() => {
-    if (!transfer) {
+    if (!completedTransfer) {
       return
     }
 
-    downloadTransfer(transfer)
-  }, [transfer])
+    downloadTransfer(completedTransfer)
+  }, [completedTransfer])
 
   const hasDecodedFrame = lastEsi !== null && sourceBlockCount !== null
   const expectedSymbols =
@@ -155,82 +194,87 @@ export const ReceiverPage = () => {
           </Link>
         </Button>
 
-        <div className="flex flex-col gap-1">
-          <h1 className="text-title text-foreground">{PAGE_TITLE}</h1>
-          <p className="text-small text-foreground-muted">{PAGE_DESCRIPTION}</p>
-        </div>
-      </div>
-
-      <CameraPreview
-        onVideoReady={handleVideoReady}
-        className="min-h-0 w-full flex-1 rounded-md"
-      />
-
-      <div className="flex shrink-0 flex-col gap-3 pb-[env(safe-area-inset-bottom)]">
-        <Progress
-          value={progressValue}
-          tone={progressTone}
-          aria-label={RECEIVED_PACKETS_LABEL}
-        />
-
-        <div className="flex flex-col gap-2 text-small">
-          <p className="text-mono text-foreground" aria-live="polite">
-            {hasDecodedFrame
-              ? `${LAST_PACKET_LABEL}: ${lastEsi.toLocaleString()}`
-              : WAITING_LABEL}
-          </p>
-          <p className="text-mono text-foreground-muted">
-            {RECEIVED_PACKETS_LABEL}:{' '}
-            {sourceBlockCount !== null
-              ? `${uniqueSymbolCount.toLocaleString()} / ${expectedSymbols.toLocaleString()}`
-              : uniqueSymbolCount.toLocaleString()}
-          </p>
-          <p className="text-mono text-foreground-muted">
-            {FILE_INFO_LABEL}: {hasMetadata ? 'Received' : 'Waiting…'}
-          </p>
-          <p className="text-mono text-foreground-muted">
-            {CHECKSUM_LABEL}: {CHECKSUM_STATUS_LABELS[checksumStatus]}
-          </p>
-        </div>
-
-        {errorMessage && (
-          <p className="text-small text-danger" role="alert">
-            {errorMessage}
-          </p>
-        )}
-
-        {transfer && checksumStatus === 'verified' && (
-          <div className="flex flex-col gap-3">
-            <dl className="flex flex-col gap-2 text-small">
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-foreground-muted">{FILENAME_LABEL}</dt>
-                <dd className="truncate text-right text-foreground">
-                  {transfer.fileName}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-foreground-muted">{SIZE_LABEL}</dt>
-                <dd className="text-foreground">
-                  {formatBytes(transfer.fileSize)}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-1">
-                <dt className="text-foreground-muted">{SHA256_LABEL}</dt>
-                <dd className="break-all text-mono text-caption text-foreground">
-                  {transfer.sha256Hex}
-                </dd>
-              </div>
-            </dl>
-            <Button
-              leadingIcon={Download}
-              onClick={handleDownload}
-              className="w-fit"
-            >
-              {DOWNLOAD_LABEL}
-            </Button>
+        {!isComplete && (
+          <div className="flex flex-col gap-1">
+            <h1 className="text-title text-foreground">{PAGE_TITLE}</h1>
+            <p className="text-small text-foreground-muted">{PAGE_DESCRIPTION}</p>
           </div>
         )}
       </div>
+
+      {isComplete && completedTransfer ? (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5">
+          {previewUrl ? (
+            <img
+              src={previewUrl}
+              alt={`${PREVIEW_ALT_PREFIX} ${completedTransfer.fileName}`}
+              className="max-h-[45dvh] w-full object-contain"
+            />
+          ) : (
+            <div className="flex size-20 items-center justify-center rounded-md border border-border bg-surface text-foreground-subtle">
+              <FileCheck2 size={ICON_SIZES.xl} aria-hidden="true" />
+            </div>
+          )}
+
+          <div className="flex w-full max-w-sm flex-col items-center gap-3 text-center">
+            <h2 className="text-title text-foreground">{RECEIVED_TITLE}</h2>
+            <p className="w-full truncate text-small text-foreground">
+              {completedTransfer.fileName}
+            </p>
+            <p className="text-small text-foreground-muted">
+              {formatBytes(completedTransfer.fileSize)} ·{' '}
+              {CHECKSUM_STATUS_LABELS.verified}
+            </p>
+            <p className="break-all text-mono text-caption text-foreground-muted">
+              {SHA256_LABEL}: {completedTransfer.sha256Hex}
+            </p>
+            <Button leadingIcon={Download} onClick={handleDownload}>
+              {DOWNLOAD_LABEL}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <CameraPreview
+            onVideoReady={handleVideoReady}
+            className="min-h-0 w-full flex-1 rounded-md"
+          />
+
+          <div className="flex shrink-0 flex-col gap-3 pb-[env(safe-area-inset-bottom)]">
+            <Progress
+              value={progressValue}
+              tone={progressTone}
+              aria-label={RECEIVED_PACKETS_LABEL}
+            />
+
+            <div className="flex flex-col gap-2 text-small">
+              <p className="text-mono text-foreground" aria-live="polite">
+                {hasDecodedFrame
+                  ? `${LAST_PACKET_LABEL}: ${lastEsi.toLocaleString()}`
+                  : WAITING_LABEL}
+              </p>
+              <p className="text-mono text-foreground-muted">
+                {RECEIVED_PACKETS_LABEL}:{' '}
+                {sourceBlockCount !== null
+                  ? `${uniqueSymbolCount.toLocaleString()} / ${expectedSymbols.toLocaleString()}`
+                  : uniqueSymbolCount.toLocaleString()}
+              </p>
+              <p className="text-mono text-foreground-muted">
+                {FILE_INFO_LABEL}: {hasMetadata ? 'Received' : 'Waiting…'}
+              </p>
+              <p className="text-mono text-foreground-muted">
+                {CHECKSUM_LABEL}: {CHECKSUM_STATUS_LABELS[checksumStatus]}
+              </p>
+            </div>
+
+            {errorMessage && (
+              <p className="text-small text-danger" role="alert">
+                {errorMessage}
+              </p>
+            )}
+          </div>
+        </>
+      )}
     </main>
   )
 }

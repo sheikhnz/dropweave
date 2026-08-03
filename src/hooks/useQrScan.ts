@@ -54,15 +54,11 @@ const INITIAL_STATUS: QrScanStatus = {
 }
 
 const METADATA_ERROR_MESSAGE = 'Could not read transfer metadata.'
-const WAITING_METADATA_MESSAGE =
-  'Packets received — keep scanning to catch the file info frame.'
 const SIZE_MISMATCH_MESSAGE =
   'Reconstructed file size does not match the sender metadata.'
 const CHECKSUM_FAILED_MESSAGE =
   'SHA-256 checksum does not match the sender. The file was not accepted.'
 const VERIFY_ERROR_MESSAGE = 'Could not verify the reconstructed file.'
-const DECODE_FAILED_MESSAGE =
-  'Still assembling the file from fountain packets — keep the camera steady.'
 
 /** Longest edge for decode samples — balance detail vs jsQR speed. */
 const MAX_SCAN_EDGE = 720
@@ -71,11 +67,6 @@ const MAX_SCAN_EDGE = 720
  * Batch rapid unique-packet arrivals before running an expensive decode/hash.
  */
 const VERIFY_DEBOUNCE_MS = 40
-
-/**
- * LT often needs a little more than k symbols before belief propagation finishes.
- */
-const DECODE_WARN_OVERHEAD = 1.2
 
 /**
  * Builds the public scan status snapshot from the current fountain store.
@@ -172,15 +163,11 @@ export const useQrScan = ({
           }
 
           if (!metadata) {
-            const k = store.sourceBlockCount ?? 0
             setStatus(
               toScanStatus(store, lastEsi, {
                 checksumStatus: 'incomplete',
                 transfer: null,
-                errorMessage:
-                  k > 0 && store.symbols.size >= k
-                    ? WAITING_METADATA_MESSAGE
-                    : null,
+                errorMessage: null,
               }),
             )
             continue
@@ -214,14 +201,11 @@ export const useQrScan = ({
               return
             }
 
-            const shouldWarn =
-              k > 0 && store.symbols.size >= Math.ceil(k * DECODE_WARN_OVERHEAD)
-
             setStatus(
               toScanStatus(store, lastEsi, {
                 checksumStatus: 'incomplete',
                 transfer: null,
-                errorMessage: shouldWarn ? DECODE_FAILED_MESSAGE : null,
+                errorMessage: null,
               }),
             )
             continue
@@ -344,7 +328,6 @@ export const useQrScan = ({
       }
 
       const k = nextStore.sourceBlockCount
-      const hasMetadata = nextStore.metadataPayload !== null
       const readyToDecode =
         k !== null && (k === 0 || nextStore.symbols.size >= k)
 
@@ -352,8 +335,7 @@ export const useQrScan = ({
         toScanStatus(nextStore, frame.esi, {
           checksumStatus: 'incomplete',
           transfer: null,
-          errorMessage:
-            readyToDecode && !hasMetadata ? WAITING_METADATA_MESSAGE : null,
+          errorMessage: null,
         }),
       )
 
