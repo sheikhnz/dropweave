@@ -60,7 +60,7 @@ const CHECKSUM_FAILED_MESSAGE =
   'SHA-256 checksum does not match the sender. The file was not accepted.'
 const VERIFY_ERROR_MESSAGE = 'Could not verify the reconstructed file.'
 
-/** Longest edge for decode samples — balance detail vs jsQR speed. */
+/** Longest edge for decode samples. */
 const MAX_SCAN_EDGE = 720
 
 /**
@@ -91,6 +91,8 @@ const toScanStatus = (
 /**
  * Continuously samples a live camera video, collects LT fountain QR payloads,
  * reconstructs the file when enough unique symbols arrive, and verifies SHA-256.
+ *
+ * Decode runs on the main thread via Rust/WASM (`quircs`).
  */
 export const useQrScan = ({
   video,

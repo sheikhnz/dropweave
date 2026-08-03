@@ -38,7 +38,7 @@ Fountain coding lets frames arrive in any order and tolerates dropped frames wit
 - Tailwind CSS
 - Web Workers
 - WebAssembly (`crates/dropweave-codec` via `wasm-bindgen`) for LT fountain encode/decode, CRC32, and QR generation
-- QR decoding (`jsqr`) on the receiver
+- QR decoding (Rust/WASM via `quircs`) on the receiver
 - Browser File APIs
 - Camera APIs (getUserMedia)
 

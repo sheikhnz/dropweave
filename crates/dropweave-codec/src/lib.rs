@@ -1,4 +1,4 @@
-//! DropWeave codec library: LT fountain codes, CRC32, and QR generation.
+//! DropWeave codec library: LT fountain codes, CRC32, and QR encode/decode.
 //!
 //! Compiled to WebAssembly via `wasm-bindgen` for use from the Vite app.
 
@@ -7,6 +7,7 @@ mod lt_decode;
 mod lt_encode;
 mod prng;
 mod qr;
+mod qr_decode;
 mod soliton;
 
 use js_sys::{Array, Uint32Array, Uint8Array};
@@ -19,6 +20,7 @@ pub use lt_encode::{
 };
 pub use prng::{mix_seed, Mulberry32};
 pub use qr::{encode_qr_bytes, QrMatrix};
+pub use qr_decode::decode_qr_rgba;
 pub use soliton::{build_robust_soliton_cdf, sample_degree, sample_neighbors};
 
 /// Computes the IEEE CRC-32 checksum of `bytes`.
@@ -183,4 +185,15 @@ pub fn wasm_encode_qr(
             .map(|dark| u8::from(dark))
             .collect(),
     })
+}
+
+/// Decodes the first QR code found in an RGBA8 image buffer.
+///
+/// Returns a `Uint8Array` payload, or `undefined` when no code is found.
+#[wasm_bindgen(js_name = decodeQr)]
+pub fn wasm_decode_qr(rgba: &[u8], width: u32, height: u32) -> JsValue {
+    match decode_qr_rgba(rgba, width, height) {
+        Some(payload) => Uint8Array::from(payload.as_slice()).into(),
+        None => JsValue::UNDEFINED,
+    }
 }

@@ -8,7 +8,11 @@ import { formatBytes } from '@/lib/formatBytes'
 import { ICON_SIZES } from '@/lib/icons'
 import { encodeTransferStreamInWorker } from '@/lib/qr/encodeTransferStreamWorker'
 import type { QrMatrix } from '@/lib/qr/encodeQr'
-import { MAX_TRANSFER_BYTES } from '@/lib/transfer/constants'
+import {
+  DISPLAY_FPS,
+  DISPLAY_FPS_SLOW,
+  MAX_TRANSFER_BYTES,
+} from '@/lib/transfer/constants'
 
 const PAGE_TITLE = 'Send a file'
 const PAGE_DESCRIPTION =
@@ -20,7 +24,11 @@ const ENCODING_LABEL = 'Encoding…'
 const CLEAR_LABEL = 'Clear'
 const BACK_HOME_LABEL = 'Back'
 const QR_CANVAS_LABEL = 'Encoded QR code stream'
+const SPEED_FAST_LABEL = 'Fast'
+const SPEED_SLOW_LABEL = 'Slow'
 const ABORT_ERROR_NAME = 'AbortError'
+
+type SendSpeed = 'fast' | 'slow'
 
 type SelectedPayload = {
   name: string
@@ -58,6 +66,8 @@ export const SenderPage = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [encodedStream, setEncodedStream] = useState<EncodedStream | null>(null)
   const [frameIndex, setFrameIndex] = useState(0)
+  const [sendSpeed, setSendSpeed] = useState<SendSpeed>('slow')
+  const displayFps = sendSpeed === 'fast' ? DISPLAY_FPS : DISPLAY_FPS_SLOW
 
   useEffect(() => {
     if (!payload) {
@@ -242,14 +252,31 @@ export const SenderPage = () => {
               <QrStreamCanvas
                 matrices={readyMatrices}
                 gridSize={qrGridSize}
+                fps={displayFps}
                 label={QR_CANVAS_LABEL}
                 onFrameIndex={handleFrameIndex}
               />
+              <div className="flex items-center gap-2">
+                <Button
+                  variant={sendSpeed === 'fast' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setSendSpeed('fast')}
+                >
+                  {SPEED_FAST_LABEL}
+                </Button>
+                <Button
+                  variant={sendSpeed === 'slow' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setSendSpeed('slow')}
+                >
+                  {SPEED_SLOW_LABEL}
+                </Button>
+              </div>
               <p
                 className="text-center text-mono text-foreground-muted"
                 aria-live="polite"
               >
-                Frame {displayFrameNumber} / {totalFrames}
+                Frame {displayFrameNumber} / {totalFrames} · {displayFps} FPS
               </p>
               <p className="max-w-full truncate text-center text-small text-foreground-muted">
                 {payload.name}

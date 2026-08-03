@@ -2,15 +2,15 @@
 export const CHUNK_SIZE = 128
 
 /**
- * Display rate for cycling QR frames on the sender screen.
- *
- * Phone cameras + software QR decode need generous dwell per frame.
- * Faster rates look smoother but drop most optical samples.
+ * Default display rate for cycling QR frames on the sender screen (Fast mode).
  */
-export const DISPLAY_FPS = 8
+export const DISPLAY_FPS = 12
+
+/** Slower dwell mode for difficult phone-camera conditions. */
+export const DISPLAY_FPS_SLOW = 8
 
 /** How many LT symbols to pre-generate relative to the source block count k. */
-export const FOUNTAIN_OVERHEAD = 2.5
+export const FOUNTAIN_OVERHEAD = 2
 
 /** Reserved ESI marking a metadata (non-LT) frame. */
 export const META_ESI = 0xffffffff
@@ -23,8 +23,5 @@ export const SOLITON_DELTA = 0.05
 
 /**
  * Hard cap on transferable file size for the optical path.
- *
- * Larger files produce frame counts that phones cannot reliably scan
- * before the user gives up; keep v1 within a practical budget.
  */
-export const MAX_TRANSFER_BYTES = 512 * 1024
+export const MAX_TRANSFER_BYTES = 2 * 1024 * 1024

@@ -8,6 +8,7 @@
 export {
   crc32 as wasmCrc32,
   decodeLtBlocks as wasmDecodeLtBlocks,
+  decodeQr as wasmDecodeQr,
   encodeLtSymbol as wasmEncodeLtSymbol,
   encodeQr as wasmEncodeQr,
   neighborsForEsi as wasmNeighborsForEsi,

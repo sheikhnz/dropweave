@@ -2,7 +2,7 @@
 name = "dropweave-codec"
 version = "0.1.0"
 edition = "2021"
-description = "WASM codecs for DropWeave: LT fountain, CRC32, and QR generation"
+description = "WASM codecs for DropWeave: LT fountain, CRC32, and QR encode/decode"
 license = "MIT"
 
 [lib]
@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 wasm-bindgen = "0.2"
 js-sys = "0.3"
 qrcode = { version = "0.14", default-features = false }
+quircs = "0.10"
 
 [dev-dependencies]
 wasm-bindgen-test = "0.3"
