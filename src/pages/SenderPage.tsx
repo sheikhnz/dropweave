@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft, File as FileIcon, QrCode } from 'lucide-react'
 import { FileDropzone } from '@/components/sender/FileDropzone'
@@ -20,11 +20,14 @@ import type { QrMatrix } from '@/lib/qr/encodeQr'
 import { chunkFile } from '@/lib/transfer/chunkFile'
 import { CHUNK_SIZE, DISPLAY_FPS } from '@/lib/transfer/constants'
 import { packFrame } from '@/lib/transfer/frameCodec'
+import { hashFile } from '@/lib/transfer/hashFile'
+import { packMetadata } from '@/lib/transfer/metadataCodec'
 
 const PAGE_TITLE = 'Send a file'
 const PAGE_DESCRIPTION =
   'Load binary data, split it into 512-byte chunks, and stream each chunk as a QR code.'
 const READ_ERROR_MESSAGE = 'Could not read that file. Try another one.'
+const ENCODE_ERROR_MESSAGE = 'Could not encode that file for transfer.'
 const CLEAR_LABEL = 'Clear'
 const BACK_HOME_LABEL = 'Back'
 const FILENAME_LABEL = 'Filename'
@@ -39,7 +42,7 @@ const SAMPLE_TEXT = 'DropWeave'
 const SAMPLE_NAME = 'sample.txt'
 const QR_SECTION_TITLE = 'QR stream'
 const QR_SECTION_DESCRIPTION =
-  'Each 512-byte chunk is encoded as one QR and played in a loop at 15 FPS.'
+  'Frame 0 carries filename and SHA-256; each following 512-byte chunk is one QR at 15 FPS.'
 const QR_CANVAS_LABEL = 'Encoded QR code stream'
 
 type SelectedPayload = {
@@ -53,39 +56,85 @@ type EncodedStream =
   | { matrices: null; error: string }
 
 /**
- * Sender entry point: load binary bytes, chunk them, encode each as a QR, and
- * play the resulting frame stream on screen.
+ * Builds the framed QR matrix stream: metadata as frame 0, then data chunks.
+ */
+const encodeTransferStream = async (
+  payload: SelectedPayload,
+): Promise<QrMatrix[]> => {
+  const sha256 = await hashFile(payload.bytes)
+  const metadata = packMetadata({
+    fileSize: payload.bytes.byteLength,
+    sha256,
+    fileName: payload.name,
+  })
+  const dataChunks = chunkFile(payload.bytes)
+  const totalFrames = dataChunks.length + 1
+
+  const matrices: QrMatrix[] = [
+    encodeQrBytes(
+      packFrame({
+        frameIndex: 0,
+        totalFrames,
+        payload: metadata,
+      }),
+    ),
+  ]
+
+  for (let chunkIndex = 0; chunkIndex < dataChunks.length; chunkIndex += 1) {
+    matrices.push(
+      encodeQrBytes(
+        packFrame({
+          frameIndex: chunkIndex + 1,
+          totalFrames,
+          payload: dataChunks[chunkIndex]!,
+        }),
+      ),
+    )
+  }
+
+  return matrices
+}
+
+/**
+ * Sender entry point: load binary bytes, attach integrity metadata, chunk the
+ * file, encode each frame as a QR, and play the resulting stream on screen.
  */
 export const SenderPage = () => {
   const [payload, setPayload] = useState<SelectedPayload | null>(null)
   const [isReading, setIsReading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [encodedStream, setEncodedStream] = useState<EncodedStream | null>(null)
 
-  const encodedStream = useMemo((): EncodedStream | null => {
+  useEffect(() => {
     if (!payload) {
-      return null
+      setEncodedStream(null)
+      return
     }
 
-    try {
-      const chunks = chunkFile(payload.bytes)
-      const totalFrames = chunks.length
-      const matrices = chunks.map((chunk, frameIndex) =>
-        encodeQrBytes(
-          packFrame({
-            frameIndex,
-            totalFrames,
-            payload: chunk,
-          }),
-        ),
-      )
+    let isCancelled = false
 
-      return { matrices, error: null }
-    } catch (error) {
-      return {
-        matrices: null,
-        error:
-          error instanceof Error ? error.message : READ_ERROR_MESSAGE,
+    const encode = async () => {
+      try {
+        const matrices = await encodeTransferStream(payload)
+
+        if (!isCancelled) {
+          setEncodedStream({ matrices, error: null })
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          setEncodedStream({
+            matrices: null,
+            error:
+              error instanceof Error ? error.message : ENCODE_ERROR_MESSAGE,
+          })
+        }
       }
+    }
+
+    void encode()
+
+    return () => {
+      isCancelled = true
     }
   }, [payload])
 
@@ -100,6 +149,7 @@ export const SenderPage = () => {
   const handleFile = useCallback(async (file: File) => {
     setIsReading(true)
     setErrorMessage(null)
+    setEncodedStream(null)
 
     try {
       const buffer = await file.arrayBuffer()
@@ -122,6 +172,7 @@ export const SenderPage = () => {
     const bytes = textToBytes(SAMPLE_TEXT)
 
     setErrorMessage(null)
+    setEncodedStream(null)
     setPayload({
       name: SAMPLE_NAME,
       size: bytes.byteLength,
@@ -131,6 +182,7 @@ export const SenderPage = () => {
 
   const handleClear = useCallback(() => {
     setPayload(null)
+    setEncodedStream(null)
     setErrorMessage(null)
   }, [])
 
@@ -200,7 +252,7 @@ export const SenderPage = () => {
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-foreground-muted">{TOTAL_FRAMES_LABEL}</dt>
                   <dd className="text-mono text-foreground">
-                    {totalFrames.toLocaleString()}
+                    {totalFrames > 0 ? totalFrames.toLocaleString() : '—'}
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
@@ -243,7 +295,7 @@ export const SenderPage = () => {
               <CardContent className="flex flex-col gap-3">
                 <QrCanvas matrix={currentMatrix} label={QR_CANVAS_LABEL} />
                 <p
-                  className="text-center text-mono text-small text-foreground"
+                  className="text-center text-mono text-foreground"
                   aria-live="polite"
                 >
                   Frame {displayFrameNumber} / {totalFrames}
