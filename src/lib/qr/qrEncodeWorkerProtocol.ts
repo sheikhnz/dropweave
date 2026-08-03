@@ -1,10 +1,22 @@
 import type { QrMatrix } from '@/lib/qr/encodeQr'
 
-export type QrEncodeWorkerRequest = {
+export type QrEncodeWorkerPingRequest = {
+  type: 'ping'
+}
+
+export type QrEncodeWorkerEncodeRequest = {
   type: 'encode'
   requestId: string
   fileName: string
   bytes: ArrayBuffer
+}
+
+export type QrEncodeWorkerRequest =
+  | QrEncodeWorkerPingRequest
+  | QrEncodeWorkerEncodeRequest
+
+export type QrEncodeWorkerReadyMessage = {
+  type: 'ready'
 }
 
 export type QrEncodeWorkerMetaMessage = {
@@ -32,6 +44,7 @@ export type QrEncodeWorkerErrorMessage = {
 }
 
 export type QrEncodeWorkerResponse =
+  | QrEncodeWorkerReadyMessage
   | QrEncodeWorkerMetaMessage
   | QrEncodeWorkerFrameMessage
   | QrEncodeWorkerDoneMessage

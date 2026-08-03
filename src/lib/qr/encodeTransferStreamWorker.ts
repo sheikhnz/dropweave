@@ -21,16 +21,50 @@ export type EncodeTransferStreamWorkerOptions = {
 }
 
 let sharedWorker: Worker | null = null
+let sharedWorkerReady: Promise<Worker> | null = null
 
 /**
- * Returns the shared encode worker, creating it on first use.
+ * Resolves once the encode worker has finished loading and can accept messages.
+ * Listens for the startup `ready` signal and also pings in case that signal
+ * was posted before the listener was attached.
  */
-const getWorker = (): Worker => {
-  if (!sharedWorker) {
+const waitForWorkerReady = (worker: Worker): Promise<Worker> =>
+  new Promise((resolve, reject) => {
+    const handleMessage = (event: MessageEvent<QrEncodeWorkerResponse>): void => {
+      if (event.data.type !== 'ready') {
+        return
+      }
+
+      cleanup()
+      resolve(worker)
+    }
+
+    const handleError = (): void => {
+      cleanup()
+      resetWorker()
+      reject(new Error(ENCODE_ERROR_MESSAGE))
+    }
+
+    const cleanup = (): void => {
+      worker.removeEventListener('message', handleMessage)
+      worker.removeEventListener('error', handleError)
+    }
+
+    worker.addEventListener('message', handleMessage)
+    worker.addEventListener('error', handleError)
+    worker.postMessage({ type: 'ping' } satisfies QrEncodeWorkerRequest)
+  })
+
+/**
+ * Returns the shared encode worker after it is ready to handle encode requests.
+ */
+const getReadyWorker = (): Promise<Worker> => {
+  if (!sharedWorker || !sharedWorkerReady) {
     sharedWorker = new QrEncodeWorker()
+    sharedWorkerReady = waitForWorkerReady(sharedWorker)
   }
 
-  return sharedWorker
+  return sharedWorkerReady
 }
 
 /**
@@ -38,11 +72,13 @@ const getWorker = (): Worker => {
  */
 const resetWorker = (): void => {
   if (!sharedWorker) {
+    sharedWorkerReady = null
     return
   }
 
   sharedWorker.terminate()
   sharedWorker = null
+  sharedWorkerReady = null
 }
 
 /**
@@ -70,7 +106,7 @@ const copyPayloadBytes = (bytes: Uint8Array): ArrayBuffer => {
  * Encodes a transfer stream in a Web Worker, delivering each QR matrix as it
  * is produced so the UI can stay responsive while frames accumulate.
  */
-export const encodeTransferStreamInWorker = (
+export const encodeTransferStreamInWorker = async (
   payload: EncodeTransferStreamWorkerPayload,
   options: EncodeTransferStreamWorkerOptions,
 ): Promise<void> => {
@@ -80,7 +116,12 @@ export const encodeTransferStreamInWorker = (
     return Promise.reject(createAbortError())
   }
 
-  const worker = getWorker()
+  const worker = await getReadyWorker()
+
+  if (signal?.aborted) {
+    return Promise.reject(createAbortError())
+  }
+
   const requestId = crypto.randomUUID()
   const bytesBuffer = copyPayloadBytes(payload.bytes)
 
@@ -100,7 +141,6 @@ export const encodeTransferStreamInWorker = (
     }
 
     const handleAbort = (): void => {
-      resetWorker()
       settle(() => {
         reject(createAbortError())
       })
@@ -115,6 +155,10 @@ export const encodeTransferStreamInWorker = (
 
     const handleMessage = (event: MessageEvent<QrEncodeWorkerResponse>): void => {
       const message = event.data
+
+      if (message.type === 'ready') {
+        return
+      }
 
       if (message.requestId !== requestId) {
         return

@@ -107,6 +107,11 @@ const encodeTransferStream = async (
 workerScope.onmessage = (event: MessageEvent<QrEncodeWorkerRequest>) => {
   const request = event.data
 
+  if (request.type === 'ping') {
+    postResponse({ type: 'ready' })
+    return
+  }
+
   if (request.type !== 'encode') {
     postResponse({
       type: 'error',
@@ -129,3 +134,5 @@ workerScope.onmessage = (event: MessageEvent<QrEncodeWorkerRequest>) => {
     },
   )
 }
+
+postResponse({ type: 'ready' })
