@@ -15,13 +15,10 @@ import {
 import { useQrPlayback } from '@/hooks/useQrPlayback'
 import { formatBytes } from '@/lib/formatBytes'
 import { ICON_SIZES } from '@/lib/icons'
-import { encodeQrBytes, textToBytes } from '@/lib/qr/encodeQr'
+import { encodeTransferStreamInWorker } from '@/lib/qr/encodeTransferStreamWorker'
+import { textToBytes } from '@/lib/qr/encodeQr'
 import type { QrMatrix } from '@/lib/qr/encodeQr'
-import { chunkFile } from '@/lib/transfer/chunkFile'
 import { CHUNK_SIZE, DISPLAY_FPS } from '@/lib/transfer/constants'
-import { packFrame } from '@/lib/transfer/frameCodec'
-import { hashFile } from '@/lib/transfer/hashFile'
-import { packMetadata } from '@/lib/transfer/metadataCodec'
 
 const PAGE_TITLE = 'Send a file'
 const PAGE_DESCRIPTION =
@@ -44,6 +41,7 @@ const QR_SECTION_TITLE = 'QR stream'
 const QR_SECTION_DESCRIPTION =
   'Frame 0 carries filename and SHA-256; each following 512-byte chunk is one QR at 15 FPS.'
 const QR_CANVAS_LABEL = 'Encoded QR code stream'
+const ABORT_ERROR_NAME = 'AbortError'
 
 type SelectedPayload = {
   name: string
@@ -51,61 +49,30 @@ type SelectedPayload = {
   bytes: Uint8Array
 }
 
-type EncodedStream =
-  | { matrices: QrMatrix[]; error: null }
-  | { matrices: null; error: string }
+type EncodedStream = {
+  matrices: QrMatrix[]
+  totalFrames: number | null
+  isComplete: boolean
+  error: string | null
+}
 
-/**
- * Builds the framed QR matrix stream: metadata as frame 0, then data chunks.
- */
-/**
- * Generates a random unsigned 32-bit session id for one transfer stream.
- */
-const createSessionId = (): number => crypto.getRandomValues(new Uint32Array(1))[0]!
-
-const encodeTransferStream = async (
-  payload: SelectedPayload,
-): Promise<QrMatrix[]> => {
-  const sha256 = await hashFile(payload.bytes)
-  const metadata = packMetadata({
-    fileSize: payload.bytes.byteLength,
-    sha256,
-    fileName: payload.name,
-  })
-  const dataChunks = chunkFile(payload.bytes)
-  const totalFrames = dataChunks.length + 1
-  const sessionId = createSessionId()
-
-  const matrices: QrMatrix[] = [
-    encodeQrBytes(
-      packFrame({
-        sessionId,
-        frameIndex: 0,
-        totalFrames,
-        payload: metadata,
-      }),
-    ),
-  ]
-
-  for (let chunkIndex = 0; chunkIndex < dataChunks.length; chunkIndex += 1) {
-    matrices.push(
-      encodeQrBytes(
-        packFrame({
-          sessionId,
-          frameIndex: chunkIndex + 1,
-          totalFrames,
-          payload: dataChunks[chunkIndex]!,
-        }),
-      ),
-    )
-  }
-
-  return matrices
+const EMPTY_ENCODED_STREAM: EncodedStream = {
+  matrices: [],
+  totalFrames: null,
+  isComplete: false,
+  error: null,
 }
 
 /**
- * Sender entry point: load binary bytes, attach integrity metadata, chunk the
- * file, encode each frame as a QR, and play the resulting stream on screen.
+ * Returns true when an encode request was cancelled on purpose.
+ */
+const isAbortError = (error: unknown): boolean =>
+  error instanceof Error && error.name === ABORT_ERROR_NAME
+
+/**
+ * Sender entry point: load binary bytes, encode each framed QR off the main
+ * thread, accumulate matrices as the worker produces them, and play the stream
+ * once encoding finishes.
  */
 export const SenderPage = () => {
   const [payload, setPayload] = useState<SelectedPayload | null>(null)
@@ -119,40 +86,85 @@ export const SenderPage = () => {
       return
     }
 
-    let isCancelled = false
+    const abortController = new AbortController()
+
+    setEncodedStream(EMPTY_ENCODED_STREAM)
 
     const encode = async () => {
       try {
-        const matrices = await encodeTransferStream(payload)
+        await encodeTransferStreamInWorker(
+          { name: payload.name, bytes: payload.bytes },
+          {
+            signal: abortController.signal,
+            onMeta: (totalFrames) => {
+              setEncodedStream((current) => ({
+                matrices: current?.matrices ?? [],
+                totalFrames,
+                isComplete: false,
+                error: null,
+              }))
+            },
+            onFrame: (frameIndex, matrix) => {
+              setEncodedStream((current) => {
+                const nextMatrices = [...(current?.matrices ?? [])]
+                nextMatrices[frameIndex] = matrix
 
-        if (!isCancelled) {
-          setEncodedStream({ matrices, error: null })
+                return {
+                  matrices: nextMatrices,
+                  totalFrames: current?.totalFrames ?? null,
+                  isComplete: false,
+                  error: null,
+                }
+              })
+            },
+          },
+        )
+
+        if (!abortController.signal.aborted) {
+          setEncodedStream((current) => ({
+            matrices: current?.matrices ?? [],
+            totalFrames: current?.totalFrames ?? current?.matrices.length ?? 0,
+            isComplete: true,
+            error: null,
+          }))
         }
       } catch (error) {
-        if (!isCancelled) {
-          setEncodedStream({
-            matrices: null,
-            error:
-              error instanceof Error ? error.message : ENCODE_ERROR_MESSAGE,
-          })
+        if (abortController.signal.aborted || isAbortError(error)) {
+          return
         }
+
+        setEncodedStream({
+          matrices: [],
+          totalFrames: null,
+          isComplete: false,
+          error:
+            error instanceof Error ? error.message : ENCODE_ERROR_MESSAGE,
+        })
       }
     }
 
     void encode()
 
     return () => {
-      isCancelled = true
+      abortController.abort()
     }
   }, [payload])
 
   const matrices = encodedStream?.matrices ?? []
+  const expectedTotalFrames = encodedStream?.totalFrames ?? null
+  const isEncodeComplete = encodedStream?.isComplete === true
+  const playbackReady =
+    isEncodeComplete &&
+    expectedTotalFrames !== null &&
+    matrices.length === expectedTotalFrames &&
+    matrices.every((matrix) => matrix != null)
+
   const frameIndex = useQrPlayback({
-    frameCount: matrices.length,
+    frameCount: playbackReady ? matrices.length : 0,
     fps: DISPLAY_FPS,
-    enabled: matrices.length > 0,
+    enabled: playbackReady,
   })
-  const currentMatrix = matrices[frameIndex] ?? null
+  const currentMatrix = playbackReady ? (matrices[frameIndex] ?? null) : null
 
   const handleFile = useCallback(async (file: File) => {
     setIsReading(true)
@@ -195,8 +207,9 @@ export const SenderPage = () => {
   }, [])
 
   const encodeError = encodedStream?.error ?? null
-  const totalFrames = matrices.length
-  const displayFrameNumber = totalFrames > 0 ? frameIndex + 1 : 0
+  const totalFrames = expectedTotalFrames ?? 0
+  const displayFrameNumber =
+    playbackReady && totalFrames > 0 ? frameIndex + 1 : 0
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-6 px-6 py-10">
@@ -260,7 +273,9 @@ export const SenderPage = () => {
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-foreground-muted">{TOTAL_FRAMES_LABEL}</dt>
                   <dd className="text-mono text-foreground">
-                    {totalFrames > 0 ? totalFrames.toLocaleString() : '—'}
+                    {expectedTotalFrames !== null
+                      ? expectedTotalFrames.toLocaleString()
+                      : '—'}
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
@@ -269,7 +284,7 @@ export const SenderPage = () => {
                     {DISPLAY_FPS} FPS
                   </dd>
                 </div>
-                {totalFrames > 0 && (
+                {playbackReady && (
                   <div className="flex items-baseline justify-between gap-4">
                     <dt className="text-foreground-muted">
                       {CURRENT_FRAME_LABEL}
