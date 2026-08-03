@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft, Download, FileCheck2 } from 'lucide-react'
 import { CameraPreview } from '@/components/receiver/CameraPreview'
@@ -24,7 +24,7 @@ const FILE_INFO_LABEL = 'File info'
 const DOWNLOAD_LABEL = 'Download file'
 const RECEIVED_TITLE = 'File received'
 const SHA256_LABEL = 'SHA-256'
-const PREVIEW_ALT_PREFIX = 'Received file preview:'
+const BINARY_MIME_TYPE = 'application/octet-stream'
 
 const CHECKSUM_STATUS_LABELS: Record<ChecksumStatus, string> = {
   waiting: 'Waiting for frames',
@@ -35,54 +35,15 @@ const CHECKSUM_STATUS_LABELS: Record<ChecksumStatus, string> = {
 }
 
 /**
- * Infers a download MIME type from a filename so images open correctly.
- */
-const mimeTypeForFileName = (fileName: string): string => {
-  const extension = fileName.split('.').pop()?.toLowerCase()
-
-  switch (extension) {
-    case 'png':
-      return 'image/png'
-    case 'jpg':
-    case 'jpeg':
-      return 'image/jpeg'
-    case 'gif':
-      return 'image/gif'
-    case 'webp':
-      return 'image/webp'
-    case 'svg':
-      return 'image/svg+xml'
-    case 'pdf':
-      return 'application/pdf'
-    case 'txt':
-      return 'text/plain'
-    default:
-      return 'application/octet-stream'
-  }
-}
-
-/**
- * Returns true when the transfer should be previewed as an image.
- */
-const isImageFileName = (fileName: string): boolean =>
-  mimeTypeForFileName(fileName).startsWith('image/')
-
-/**
- * Builds a Blob for a verified transfer.
- */
-const transferToBlob = (transfer: ReconstructedTransfer): Blob => {
-  const bytes = new Uint8Array(transfer.bytes.byteLength)
-  bytes.set(transfer.bytes)
-  return new Blob([bytes], {
-    type: mimeTypeForFileName(transfer.fileName),
-  })
-}
-
-/**
- * Triggers a browser download for the reconstructed, checksum-verified file.
+ * Triggers a browser download for the reconstructed, checksum-verified bytes.
+ *
+ * Always uses a generic binary MIME type — DropWeave transfers opaque bytes
+ * and does not interpret or restrict file kinds.
  */
 const downloadTransfer = (transfer: ReconstructedTransfer) => {
-  const blob = transferToBlob(transfer)
+  const bytes = new Uint8Array(transfer.bytes.byteLength)
+  bytes.set(transfer.bytes)
+  const blob = new Blob([bytes], { type: BINARY_MIME_TYPE })
   const objectUrl = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = objectUrl
@@ -128,22 +89,6 @@ export const ReceiverPage = () => {
       setCompletedTransfer(transfer)
     }
   }, [checksumStatus, transfer])
-
-  const previewUrl = useMemo(() => {
-    if (!completedTransfer || !isImageFileName(completedTransfer.fileName)) {
-      return null
-    }
-
-    return URL.createObjectURL(transferToBlob(completedTransfer))
-  }, [completedTransfer])
-
-  useEffect(() => {
-    return () => {
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl)
-      }
-    }
-  }, [previewUrl])
 
   const handleVideoReady = useCallback((nextVideo: HTMLVideoElement | null) => {
     setVideo(nextVideo)
@@ -204,17 +149,9 @@ export const ReceiverPage = () => {
 
       {isComplete && completedTransfer ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5">
-          {previewUrl ? (
-            <img
-              src={previewUrl}
-              alt={`${PREVIEW_ALT_PREFIX} ${completedTransfer.fileName}`}
-              className="max-h-[45dvh] w-full object-contain"
-            />
-          ) : (
-            <div className="flex size-20 items-center justify-center rounded-md border border-border bg-surface text-foreground-subtle">
-              <FileCheck2 size={ICON_SIZES.xl} aria-hidden="true" />
-            </div>
-          )}
+          <div className="flex size-20 items-center justify-center rounded-md border border-border bg-surface text-foreground-subtle">
+            <FileCheck2 size={ICON_SIZES.xl} aria-hidden="true" />
+          </div>
 
           <div className="flex w-full max-w-sm flex-col items-center gap-3 text-center">
             <h2 className="text-title text-foreground">{RECEIVED_TITLE}</h2>
