@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { HomePage } from '@/pages/HomePage'
 import { DesignSystemPage } from '@/pages/DesignSystemPage'
+import { SenderPage } from '@/pages/SenderPage'
 import { ToastProvider } from '@/providers/ToastProvider'
 import { TooltipProvider } from '@/components/ui'
 
@@ -17,6 +18,7 @@ export const App = () => {
         <ToastProvider>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/send" element={<SenderPage />} />
             <Route path="/design" element={<DesignSystemPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

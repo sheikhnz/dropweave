@@ -1,5 +1,8 @@
-import { QrCode } from 'lucide-react'
-import { Badge } from '@/components/ui'
+import { Link } from 'react-router'
+import { FileUp, QrCode } from 'lucide-react'
+import { Badge, Button } from '@/components/ui'
+
+const SEND_CTA_LABEL = 'Send a file'
 
 /**
  * Root page shell. Application feature UI will live here and in sibling pages.
@@ -18,6 +21,10 @@ export const HomePage = () => {
           nothing but light.
         </p>
       </div>
+
+      <Button asChild variant="primary" leadingIcon={FileUp}>
+        <Link to="/send">{SEND_CTA_LABEL}</Link>
+      </Button>
     </main>
   )
 }
