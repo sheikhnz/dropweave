@@ -63,6 +63,18 @@ const VERIFY_ERROR_MESSAGE = 'Could not verify the reconstructed file.'
 const DECODE_FAILED_MESSAGE =
   'Could not decode the file from the collected fountain packets yet.'
 
+/** Target scan cadence — keeps jsQR from starving the UI on high-res feeds. */
+const SCAN_INTERVAL_MS = 80
+
+/** Longest edge for decode samples; enough detail for ~V8–V12 QRs. */
+const MAX_SCAN_EDGE = 1280
+
+/**
+ * LT often needs a little more than k symbols before belief propagation finishes.
+ * Wait past this factor before surfacing a soft decode warning.
+ */
+const DECODE_WARN_OVERHEAD = 1.15
+
 /**
  * Builds the public scan status snapshot from the current fountain store.
  */
@@ -114,6 +126,7 @@ export const useQrScan = ({
 
     let animationFrameId = 0
     let isCancelled = false
+    let lastScanAt = 0
 
     const verifyCompleteTransfer = async (
       store: FountainStore,
@@ -130,14 +143,15 @@ export const useQrScan = ({
             return
           }
 
+          const k = store.sourceBlockCount ?? 0
+          const shouldWarn =
+            k > 0 && store.symbols.size >= Math.ceil(k * DECODE_WARN_OVERHEAD)
+
           setStatus(
             toScanStatus(store, lastEsi, {
               checksumStatus: 'incomplete',
               transfer: null,
-              errorMessage:
-                store.symbols.size >= (store.sourceBlockCount ?? 0)
-                  ? DECODE_FAILED_MESSAGE
-                  : null,
+              errorMessage: shouldWarn ? DECODE_FAILED_MESSAGE : null,
             }),
           )
           return
@@ -209,93 +223,118 @@ export const useQrScan = ({
       }
     }
 
-    const scanFrame = () => {
+    const scanFrame = (timestamp: number) => {
       if (isCancelled) {
         return
       }
 
+      animationFrameId = window.requestAnimationFrame(scanFrame)
+
+      if (timestamp - lastScanAt < SCAN_INTERVAL_MS) {
+        return
+      }
+
+      lastScanAt = timestamp
+
       const { videoWidth, videoHeight, readyState } = video
 
       if (
-        readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
-        videoWidth > 0 &&
-        videoHeight > 0
+        readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
+        videoWidth <= 0 ||
+        videoHeight <= 0
       ) {
-        if (canvas.width !== videoWidth || canvas.height !== videoHeight) {
-          canvas.width = videoWidth
-          canvas.height = videoHeight
-        }
-
-        context.drawImage(video, 0, 0, videoWidth, videoHeight)
-        const imageData = context.getImageData(0, 0, videoWidth, videoHeight)
-        const decodedBytes = decodeQrImageData(imageData)
-
-        if (decodedBytes) {
-          const frame = unpackFrame(decodedBytes)
-
-          if (frame) {
-            const previousStore = storeRef.current ?? createFountainStore()
-            const nextStore = addFountainFrame(previousStore, frame)
-
-            if (nextStore !== previousStore) {
-              storeRef.current = nextStore
-              verifyGenerationRef.current += 1
-
-              if (
-                nextStore.sessionId !== null &&
-                verifiedSessionRef.current === nextStore.sessionId
-              ) {
-                setStatus((current) =>
-                  toScanStatus(nextStore, frame.esi, {
-                    checksumStatus: current.checksumStatus,
-                    transfer: current.transfer,
-                    errorMessage: current.errorMessage,
-                  }),
-                )
-              } else {
-                const metadata =
-                  nextStore.metadataPayload !== null
-                    ? unpackMetadata(nextStore.metadataPayload)
-                    : null
-                const k = nextStore.sourceBlockCount
-                const canAttemptDecode =
-                  metadata !== null &&
-                  k !== null &&
-                  (k === 0 || nextStore.symbols.size >= k)
-
-                if (nextStore.metadataPayload !== null && metadata === null) {
-                  setStatus(
-                    toScanStatus(nextStore, frame.esi, {
-                      checksumStatus: 'failed',
-                      transfer: null,
-                      errorMessage: METADATA_ERROR_MESSAGE,
-                    }),
-                  )
-                } else if (canAttemptDecode && metadata) {
-                  setStatus(
-                    toScanStatus(nextStore, frame.esi, {
-                      checksumStatus: 'verifying',
-                      transfer: null,
-                      errorMessage: null,
-                    }),
-                  )
-                  void verifyCompleteTransfer(nextStore, frame.esi, metadata)
-                } else {
-                  setStatus(
-                    toScanStatus(nextStore, frame.esi, {
-                      checksumStatus: 'incomplete',
-                      transfer: null,
-                      errorMessage: null,
-                    }),
-                  )
-                }
-              }
-            }
-          }
-        }
+        return
       }
 
-      animationFrameId = window.requestAnimationFrame(scanFrame)
+      const longestEdge = Math.max(videoWidth, videoHeight)
+      const scale =
+        longestEdge > MAX_SCAN_EDGE ? MAX_SCAN_EDGE / longestEdge : 1
+      const sampleWidth = Math.max(1, Math.round(videoWidth * scale))
+      const sampleHeight = Math.max(1, Math.round(videoHeight * scale))
+
+      if (canvas.width !== sampleWidth || canvas.height !== sampleHeight) {
+        canvas.width = sampleWidth
+        canvas.height = sampleHeight
+      }
+
+      context.drawImage(video, 0, 0, sampleWidth, sampleHeight)
+      const imageData = context.getImageData(0, 0, sampleWidth, sampleHeight)
+      const decodedBytes = decodeQrImageData(imageData)
+
+      if (!decodedBytes) {
+        return
+      }
+
+      const frame = unpackFrame(decodedBytes)
+
+      if (!frame) {
+        return
+      }
+
+      const previousStore = storeRef.current ?? createFountainStore()
+      const nextStore = addFountainFrame(previousStore, frame)
+
+      if (nextStore === previousStore) {
+        return
+      }
+
+      storeRef.current = nextStore
+      verifyGenerationRef.current += 1
+
+      if (
+        nextStore.sessionId !== null &&
+        verifiedSessionRef.current === nextStore.sessionId
+      ) {
+        setStatus((current) =>
+          toScanStatus(nextStore, frame.esi, {
+            checksumStatus: current.checksumStatus,
+            transfer: current.transfer,
+            errorMessage: current.errorMessage,
+          }),
+        )
+        return
+      }
+
+      const metadata =
+        nextStore.metadataPayload !== null
+          ? unpackMetadata(nextStore.metadataPayload)
+          : null
+      const k = nextStore.sourceBlockCount
+      const canAttemptDecode =
+        metadata !== null &&
+        k !== null &&
+        (k === 0 || nextStore.symbols.size >= k)
+
+      if (nextStore.metadataPayload !== null && metadata === null) {
+        setStatus(
+          toScanStatus(nextStore, frame.esi, {
+            checksumStatus: 'failed',
+            transfer: null,
+            errorMessage: METADATA_ERROR_MESSAGE,
+          }),
+        )
+        return
+      }
+
+      if (canAttemptDecode && metadata) {
+        setStatus(
+          toScanStatus(nextStore, frame.esi, {
+            checksumStatus: 'verifying',
+            transfer: null,
+            errorMessage: null,
+          }),
+        )
+        void verifyCompleteTransfer(nextStore, frame.esi, metadata)
+        return
+      }
+
+      setStatus(
+        toScanStatus(nextStore, frame.esi, {
+          checksumStatus: 'incomplete',
+          transfer: null,
+          errorMessage: null,
+        }),
+      )
     }
 
     animationFrameId = window.requestAnimationFrame(scanFrame)

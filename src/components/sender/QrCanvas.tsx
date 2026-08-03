@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { QrMatrix } from '@/lib/qr/encodeQr'
 import { cn } from '@/lib/cn'
 
-const MODULE_PIXELS = 8
+const MODULE_PIXELS = 10
 const DARK_COLOR = '#000000'
 const LIGHT_COLOR = '#ffffff'
 const QR_LABEL = 'QR code'
@@ -17,7 +17,8 @@ type QrCanvasProps = {
  * Draws a QR matrix onto a crisp, high-contrast canvas for on-screen display.
  *
  * Always renders black modules on a white field so camera scanners get a
- * reliable optical signal regardless of the app theme.
+ * reliable optical signal regardless of the app theme. Corners stay sharp —
+ * rounding would clip the quiet zone and hurt scan reliability.
  */
 export const QrCanvas = ({
   matrix,
@@ -72,7 +73,7 @@ export const QrCanvas = ({
       role="img"
       aria-label={label}
       className={cn(
-        'mx-auto aspect-square w-full max-w-xs rounded-md bg-white',
+        'mx-auto aspect-square w-full max-w-md bg-white',
         className,
       )}
     />

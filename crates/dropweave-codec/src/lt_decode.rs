@@ -145,7 +145,7 @@ mod tests {
 
     #[test]
     fn round_trips_multi_block_file() {
-        const BLOCK_SIZE: usize = 512;
+        const BLOCK_SIZE: usize = 128;
         const SESSION: u32 = 0xdecafbad;
         let mut bytes = vec![0u8; BLOCK_SIZE * 5 + 17];
         for (index, byte) in bytes.iter_mut().enumerate() {

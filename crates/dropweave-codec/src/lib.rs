@@ -171,7 +171,7 @@ pub fn wasm_encode_qr(
     border: Option<u32>,
 ) -> Result<WasmQrMatrix, JsError> {
     let ecc = ecc.unwrap_or_else(|| "M".to_string());
-    let border = border.unwrap_or(2);
+    let border = border.unwrap_or(4);
     let matrix = encode_qr_bytes(bytes, &ecc, border).map_err(|message| JsError::new(&message))?;
 
     Ok(WasmQrMatrix {

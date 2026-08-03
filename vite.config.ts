@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import basicSsl from '@vitejs/plugin-basic-ssl'
 import tailwindcss from '@tailwindcss/vite'
 import vitePluginWasm from 'vite-plugin-wasm'
 import path from 'node:path'
@@ -19,11 +20,14 @@ const wasmPlugin = (
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), wasmPlugin()],
+  plugins: [react(), tailwindcss(), wasmPlugin(), basicSsl()],
   resolve: {
     alias: {
       '@': path.resolve(rootDir, './src'),
     },
+  },
+  server: {
+    host: true,
   },
   worker: {
     plugins: () => [wasmPlugin()],

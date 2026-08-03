@@ -7,11 +7,15 @@ const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
   audio: false,
   video: {
     facingMode: { ideal: 'environment' },
+    width: { ideal: 1920 },
+    height: { ideal: 1080 },
+    frameRate: { ideal: 30 },
   },
 }
 
 const STARTING_LABEL = 'Starting camera…'
 const PREVIEW_LABEL = 'Live camera preview'
+const SCAN_HINT = 'Fill the frame with the QR code'
 const UNSUPPORTED_MESSAGE =
   'This browser does not support camera access.'
 const PERMISSION_DENIED_MESSAGE =
@@ -25,10 +29,11 @@ type CameraPreviewProps = {
 }
 
 /**
- * Opens the device camera via `getUserMedia` and renders a live video preview.
+ * Opens the device camera via `getUserMedia` and renders a live viewfinder.
  *
- * Notifies the parent when the video element is ready for frame sampling, and
- * clears that reference on error or unmount. Stops all media tracks on unmount.
+ * Requests a high-resolution rear camera when available, letterboxes the feed
+ * so the scanned frame matches what the user sees, and overlays a finder to
+ * keep the QR centered.
  */
 export const CameraPreview = ({
   className,
@@ -105,10 +110,13 @@ export const CameraPreview = ({
     }
   }, [])
 
+  const showOverlay = !isStarting && !errorMessage
+
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-md border border-border bg-surface aspect-video',
+        'relative w-full overflow-hidden bg-black',
+        'aspect-square min-h-[55dvh] max-h-[75dvh]',
         className,
       )}
     >
@@ -119,20 +127,37 @@ export const CameraPreview = ({
         autoPlay
         aria-label={PREVIEW_LABEL}
         className={cn(
-          'size-full object-cover',
+          'size-full object-contain',
           (isStarting || errorMessage) && 'invisible',
         )}
       />
 
+      {showOverlay && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-[12%] border border-white/35"
+          >
+            <span className="absolute top-0 left-0 size-6 border-t-2 border-l-2 border-white" />
+            <span className="absolute top-0 right-0 size-6 border-t-2 border-r-2 border-white" />
+            <span className="absolute bottom-0 left-0 size-6 border-b-2 border-l-2 border-white" />
+            <span className="absolute right-0 bottom-0 size-6 border-r-2 border-b-2 border-white" />
+          </div>
+          <p className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-small text-white/90">
+            {SCAN_HINT}
+          </p>
+        </>
+      )}
+
       {isStarting && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface">
           <Spinner />
           <p className="text-small text-foreground-muted">{STARTING_LABEL}</p>
         </div>
       )}
 
       {errorMessage && (
-        <div className="absolute inset-0 flex items-center justify-center">
+        <div className="absolute inset-0 flex items-center justify-center bg-surface">
           <EmptyState
             size="sm"
             icon={CameraOff}

@@ -33,13 +33,40 @@ const CHECKSUM_STATUS_LABELS: Record<ChecksumStatus, string> = {
 }
 
 /**
+ * Infers a download MIME type from a filename so images open correctly.
+ */
+const mimeTypeForFileName = (fileName: string): string => {
+  const extension = fileName.split('.').pop()?.toLowerCase()
+
+  switch (extension) {
+    case 'png':
+      return 'image/png'
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg'
+    case 'gif':
+      return 'image/gif'
+    case 'webp':
+      return 'image/webp'
+    case 'svg':
+      return 'image/svg+xml'
+    case 'pdf':
+      return 'application/pdf'
+    case 'txt':
+      return 'text/plain'
+    default:
+      return 'application/octet-stream'
+  }
+}
+
+/**
  * Triggers a browser download for the reconstructed, checksum-verified file.
  */
 const downloadTransfer = (transfer: ReconstructedTransfer) => {
   const bytes = new Uint8Array(transfer.bytes.byteLength)
   bytes.set(transfer.bytes)
   const blob = new Blob([bytes], {
-    type: 'application/octet-stream',
+    type: mimeTypeForFileName(transfer.fileName),
   })
   const objectUrl = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
@@ -103,8 +130,8 @@ export const ReceiverPage = () => {
         : 'primary'
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-6 px-6 py-10">
-      <div className="flex flex-col gap-3">
+    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-0 py-4 sm:px-6 sm:py-8">
+      <div className="flex flex-col gap-2 px-4 sm:px-0">
         <Button asChild variant="ghost" size="sm" className="w-fit">
           <Link to="/">
             <ArrowLeft
@@ -124,7 +151,7 @@ export const ReceiverPage = () => {
 
       <CameraPreview onVideoReady={handleVideoReady} />
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 px-4 sm:px-0">
         <Progress
           value={progressValue}
           tone={progressTone}
@@ -150,7 +177,7 @@ export const ReceiverPage = () => {
       </div>
 
       {transfer && checksumStatus === 'verified' && (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 px-4 sm:px-0">
           <dl className="flex flex-col gap-2 text-small">
             <div className="flex items-baseline justify-between gap-4">
               <dt className="text-foreground-muted">{FILENAME_LABEL}</dt>
@@ -166,7 +193,7 @@ export const ReceiverPage = () => {
             </div>
             <div className="flex flex-col gap-1">
               <dt className="text-foreground-muted">{SHA256_LABEL}</dt>
-              <dd className="break-all text-mono text-caption text-foreground">
+              <dd className="break-all text-mono text-foreground">
                 {transfer.sha256Hex}
               </dd>
             </div>
@@ -182,7 +209,7 @@ export const ReceiverPage = () => {
       )}
 
       {errorMessage && (
-        <p className="text-small text-danger" role="alert">
+        <p className="px-4 text-small text-danger sm:px-0" role="alert">
           {errorMessage}
         </p>
       )}

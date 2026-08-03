@@ -75,7 +75,7 @@ describe('source blocks', () => {
 
 describe('LT encode/decode', () => {
   it('reconstructs a single-block file from any one encoded packet', () => {
-    const bytes = patternBytes(200)
+    const bytes = patternBytes(Math.min(200, CHUNK_SIZE))
     const { k, packets } = encodePool(bytes, SESSION_ID)
 
     expect(k).toBe(1)

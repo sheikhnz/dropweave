@@ -1,7 +1,7 @@
 import { wasmEncodeQr } from '@/lib/wasm/codec'
 
 const DEFAULT_ECC = 'M'
-const DEFAULT_BORDER = 2
+const DEFAULT_BORDER = 4
 const ENCODE_FAILED_MESSAGE =
   'Could not encode that payload as a QR code. Try a smaller file.'
 
