@@ -37,10 +37,20 @@ Fountain coding lets frames arrive in any order and tolerates dropped frames wit
 - Vite
 - Tailwind CSS
 - Web Workers
-- WebAssembly (later)
-- QR encoding/decoding
+- WebAssembly (`crates/dropweave-codec` via `wasm-bindgen`) for LT fountain encode/decode, CRC32, and QR generation
+- QR decoding (`jsqr`) on the receiver
 - Browser File APIs
 - Camera APIs (getUserMedia)
+
+### WASM codec
+
+Heavy codecs live in Rust and compile to WebAssembly:
+
+```bash
+pnpm wasm:build
+```
+
+`pnpm dev`, `pnpm build`, and `pnpm test` run that step automatically. Requires a Rust toolchain with the `wasm32-unknown-unknown` target and [`wasm-pack`](https://rustwasm.github.io/wasm-pack/).
 
 ## Vision
 

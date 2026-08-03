@@ -1,4 +1,4 @@
-import { neighborsForEsi } from '@/lib/fountain/ltEncode'
+import { wasmDecodeLtBlocks } from '@/lib/wasm/codec'
 import { CHUNK_SIZE } from '@/lib/transfer/constants'
 
 export type LtEncodedPacket = {
@@ -6,25 +6,30 @@ export type LtEncodedPacket = {
   payload: Uint8Array
 }
 
-type DecoderCheck = {
-  neighbors: number[]
-  payload: Uint8Array
-}
-
 /**
- * XORs `source` into `target` in place.
+ * Packs packet payloads into a single contiguous buffer for the WASM boundary.
  */
-const xorInto = (target: Uint8Array, source: Uint8Array): void => {
-  for (let index = 0; index < target.byteLength; index += 1) {
-    target[index]! ^= source[index]!
+const flattenPayloads = (
+  packets: readonly LtEncodedPacket[],
+  blockSize: number,
+): { esis: Uint32Array; payloadsFlat: Uint8Array } => {
+  const esis = new Uint32Array(packets.length)
+  const payloadsFlat = new Uint8Array(packets.length * blockSize)
+
+  for (let index = 0; index < packets.length; index += 1) {
+    const packet = packets[index]!
+    esis[index] = packet.esi >>> 0
+    payloadsFlat.set(packet.payload, index * blockSize)
   }
+
+  return { esis, payloadsFlat }
 }
 
 /**
  * Runs belief-propagation LT decoding over a set of encoded packets.
  *
  * Returns the recovered source blocks, or `null` when the equations are not
- * yet solvable from the provided symbols.
+ * yet solvable from the provided symbols. Heavy lifting runs in Rust/WASM.
  */
 export const decodeLtBlocks = (
   packets: readonly LtEncodedPacket[],
@@ -40,97 +45,26 @@ export const decodeLtBlocks = (
     return []
   }
 
-  if (packets.length < k) {
-    return null
-  }
-
-  const checks: DecoderCheck[] = []
-  const seenEsi = new Set<number>()
-
-  for (const packet of packets) {
-    if (seenEsi.has(packet.esi)) {
-      continue
-    }
-
-    if (packet.payload.byteLength !== blockSize) {
-      continue
-    }
-
-    seenEsi.add(packet.esi)
-    checks.push({
-      neighbors: neighborsForEsi(k, sessionId, packet.esi),
-      payload: packet.payload.slice(),
-    })
-  }
-
-  if (checks.length < k) {
-    return null
-  }
-
-  const recovered: Array<Uint8Array | null> = Array.from(
-    { length: k },
-    () => null,
+  const validPackets = packets.filter(
+    (packet) => packet.payload.byteLength === blockSize,
   )
-  const blockToChecks: number[][] = Array.from({ length: k }, () => [])
 
-  for (let checkIndex = 0; checkIndex < checks.length; checkIndex += 1) {
-    for (const neighbor of checks[checkIndex]!.neighbors) {
-      blockToChecks[neighbor]!.push(checkIndex)
-    }
-  }
-
-  const ripple: number[] = []
-
-  for (let checkIndex = 0; checkIndex < checks.length; checkIndex += 1) {
-    if (checks[checkIndex]!.neighbors.length === 1) {
-      ripple.push(checkIndex)
-    }
-  }
-
-  let recoveredCount = 0
-
-  while (ripple.length > 0 && recoveredCount < k) {
-    const checkIndex = ripple.pop()!
-    const check = checks[checkIndex]!
-
-    if (check.neighbors.length !== 1) {
-      continue
-    }
-
-    const blockIndex = check.neighbors[0]!
-
-    if (recovered[blockIndex] !== null) {
-      continue
-    }
-
-    const block = check.payload.slice()
-    recovered[blockIndex] = block
-    recoveredCount += 1
-
-    for (const relatedCheckIndex of blockToChecks[blockIndex]!) {
-      if (relatedCheckIndex === checkIndex) {
-        continue
-      }
-
-      const related = checks[relatedCheckIndex]!
-      const neighborPosition = related.neighbors.indexOf(blockIndex)
-
-      if (neighborPosition === -1) {
-        continue
-      }
-
-      xorInto(related.payload, block)
-      related.neighbors.splice(neighborPosition, 1)
-
-      if (related.neighbors.length === 1) {
-        ripple.push(relatedCheckIndex)
-      }
-    }
-  }
-
-  if (recoveredCount !== k) {
+  if (validPackets.length < k) {
     return null
   }
 
-  return recovered as Uint8Array[]
+  const { esis, payloadsFlat } = flattenPayloads(validPackets, blockSize)
+  const recovered = wasmDecodeLtBlocks(
+    esis,
+    payloadsFlat,
+    blockSize,
+    k,
+    sessionId >>> 0,
+  ) as Uint8Array[] | undefined
+
+  if (!recovered) {
+    return null
+  }
+
+  return Array.from(recovered, (block) => block.slice())
 }

@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Rust / WASM build artifacts
+/target
+src/wasm/dropweave-codec/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

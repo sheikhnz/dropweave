@@ -1,9 +1,7 @@
-import { createMulberry32, mixSeed } from '@/lib/fountain/prng'
 import {
-  buildRobustSolitonCdf,
-  sampleDegree,
-  sampleNeighbors,
-} from '@/lib/fountain/soliton'
+  wasmEncodeLtSymbol,
+  wasmNeighborsForEsi,
+} from '@/lib/wasm/codec'
 import { CHUNK_SIZE } from '@/lib/transfer/constants'
 
 export type LtEncodedSymbol = {
@@ -13,28 +11,25 @@ export type LtEncodedSymbol = {
 }
 
 /**
- * XORs selected source blocks into a new payload buffer.
+ * Packs source blocks into a single contiguous buffer for the WASM boundary.
  */
-const xorBlocks = (
+const flattenBlocks = (
   blocks: readonly Uint8Array[],
-  neighbors: readonly number[],
   blockSize: number,
 ): Uint8Array => {
-  const payload = new Uint8Array(blockSize)
+  const flat = new Uint8Array(blocks.length * blockSize)
 
-  for (const neighbor of neighbors) {
-    const block = blocks[neighbor]
+  for (let index = 0; index < blocks.length; index += 1) {
+    const block = blocks[index]
 
     if (!block || block.byteLength !== blockSize) {
       throw new Error('Invalid source block for LT encode.')
     }
 
-    for (let index = 0; index < blockSize; index += 1) {
-      payload[index]! ^= block[index]!
-    }
+    flat.set(block, index * blockSize)
   }
 
-  return payload
+  return flat
 }
 
 /**
@@ -42,6 +37,7 @@ const xorBlocks = (
  *
  * Neighbor selection is deterministic from `(sessionId, esi)` so decoders can
  * recover the same edges without shipping an explicit adjacency list.
+ * Heavy lifting runs in the Rust/WASM codec.
  */
 export const encodeLtSymbol = (
   blocks: readonly Uint8Array[],
@@ -59,16 +55,22 @@ export const encodeLtSymbol = (
     throw new Error('esi must be a non-negative integer.')
   }
 
-  const next = createMulberry32(mixSeed(sessionId, esi))
-  const cdf = buildRobustSolitonCdf(k)
-  const degree = sampleDegree(cdf, next)
-  const neighbors = sampleNeighbors(k, degree, next)
-  const payload = xorBlocks(blocks, neighbors, blockSize)
+  const symbol = wasmEncodeLtSymbol(
+    flattenBlocks(blocks, blockSize),
+    blockSize,
+    k,
+    sessionId >>> 0,
+    esi >>> 0,
+  )
 
-  return {
-    esi,
-    neighbors,
-    payload,
+  try {
+    return {
+      esi: symbol.esi,
+      neighbors: Array.from(symbol.neighbors),
+      payload: symbol.payload.slice(),
+    }
+  } finally {
+    symbol.free()
   }
 }
 
@@ -84,8 +86,5 @@ export const neighborsForEsi = (
     throw new Error('k must be a positive integer.')
   }
 
-  const next = createMulberry32(mixSeed(sessionId, esi))
-  const cdf = buildRobustSolitonCdf(k)
-  const degree = sampleDegree(cdf, next)
-  return sampleNeighbors(k, degree, next)
+  return Array.from(wasmNeighborsForEsi(k, sessionId >>> 0, esi >>> 0))
 }
