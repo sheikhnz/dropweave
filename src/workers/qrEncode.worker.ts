@@ -1,9 +1,14 @@
+import { encodeLtSymbol } from '@/lib/fountain/ltEncode'
+import { splitSourceBlocks } from '@/lib/fountain/sourceBlocks'
 import { encodeQrBytes } from '@/lib/qr/encodeQr'
 import type {
   QrEncodeWorkerRequest,
   QrEncodeWorkerResponse,
 } from '@/lib/qr/qrEncodeWorkerProtocol'
-import { chunkFile } from '@/lib/transfer/chunkFile'
+import {
+  FOUNTAIN_OVERHEAD,
+  META_ESI,
+} from '@/lib/transfer/constants'
 import { packFrame } from '@/lib/transfer/frameCodec'
 import { hashFile } from '@/lib/transfer/hashFile'
 import { packMetadata } from '@/lib/transfer/metadataCodec'
@@ -32,7 +37,14 @@ const postResponse = (message: QrEncodeWorkerResponse): void => {
 }
 
 /**
- * Builds framed QR matrices and streams each one back as it is encoded.
+ * How often to re-insert the metadata beacon among LT data frames.
+ */
+const metadataIntervalFor = (symbolCount: number): number =>
+  Math.max(1, Math.floor(symbolCount / 8))
+
+/**
+ * Builds framed QR matrices for an LT fountain stream and streams each one
+ * back as it is encoded.
  */
 const encodeTransferStream = async (
   requestId: string,
@@ -45,42 +57,48 @@ const encodeTransferStream = async (
     sha256,
     fileName,
   })
-  const dataChunks = chunkFile(bytes)
-  const totalFrames = dataChunks.length + 1
+  const sourceBlocks = splitSourceBlocks(bytes)
+  const sourceBlockCount = sourceBlocks.length
+  const symbolCount =
+    sourceBlockCount === 0
+      ? 0
+      : Math.ceil(sourceBlockCount * FOUNTAIN_OVERHEAD)
+  const metadataInterval = metadataIntervalFor(Math.max(symbolCount, 1))
+  const metadataFrameCount =
+    symbolCount === 0 ? 1 : 1 + Math.floor((symbolCount - 1) / metadataInterval)
+  const totalFrames = metadataFrameCount + symbolCount
   const sessionId = createSessionId()
 
   postResponse({ type: 'meta', requestId, totalFrames })
 
-  postResponse({
-    type: 'frame',
-    requestId,
-    frameIndex: 0,
-    matrix: encodeQrBytes(
-      packFrame({
-        sessionId,
-        frameIndex: 0,
-        totalFrames,
-        payload: metadata,
-      }),
-    ),
-  })
+  let streamIndex = 0
 
-  for (let chunkIndex = 0; chunkIndex < dataChunks.length; chunkIndex += 1) {
-    const frameIndex = chunkIndex + 1
-
+  const emitFrame = (esi: number, payload: Uint8Array): void => {
     postResponse({
       type: 'frame',
       requestId,
-      frameIndex,
+      frameIndex: streamIndex,
       matrix: encodeQrBytes(
         packFrame({
           sessionId,
-          frameIndex,
-          totalFrames,
-          payload: dataChunks[chunkIndex]!,
+          sourceBlockCount,
+          esi,
+          payload,
         }),
       ),
     })
+    streamIndex += 1
+  }
+
+  emitFrame(META_ESI, metadata)
+
+  for (let esi = 0; esi < symbolCount; esi += 1) {
+    if (esi > 0 && esi % metadataInterval === 0) {
+      emitFrame(META_ESI, metadata)
+    }
+
+    const symbol = encodeLtSymbol(sourceBlocks, sessionId, esi)
+    emitFrame(symbol.esi, symbol.payload)
   }
 
   postResponse({ type: 'done', requestId })

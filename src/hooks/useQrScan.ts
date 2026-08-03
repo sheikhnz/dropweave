@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { decodeQrImageData } from '@/lib/qr/decodeQr'
 import {
-  addChunk,
-  createChunkStore,
-  getMissingIndices,
-  reconstructFile,
-  type ChunkStore,
-} from '@/lib/transfer/collectChunks'
+  addFountainFrame,
+  createFountainStore,
+  tryReconstructFile,
+  type FountainStore,
+} from '@/lib/transfer/collectFountain'
 import { unpackFrame } from '@/lib/transfer/frameCodec'
 import { digestsEqual, digestToHex, hashFile } from '@/lib/transfer/hashFile'
 import {
@@ -15,7 +14,6 @@ import {
 } from '@/lib/transfer/metadataCodec'
 
 const FALLBACK_FILE_NAME = 'received.bin'
-const MISSING_INDICES_PREVIEW_LIMIT = 12
 
 export type ChecksumStatus =
   | 'waiting'
@@ -32,11 +30,10 @@ export type ReconstructedTransfer = {
 }
 
 export type QrScanStatus = {
-  lastFrameIndex: number | null
-  totalFrames: number | null
+  lastEsi: number | null
+  sourceBlockCount: number | null
   receivedCount: number
-  missingIndices: number[]
-  missingPreview: string
+  uniqueSymbolCount: number
   checksumStatus: ChecksumStatus
   transfer: ReconstructedTransfer | null
   errorMessage: string | null
@@ -48,79 +45,60 @@ type UseQrScanOptions = {
 }
 
 const INITIAL_STATUS: QrScanStatus = {
-  lastFrameIndex: null,
-  totalFrames: null,
+  lastEsi: null,
+  sourceBlockCount: null,
   receivedCount: 0,
-  missingIndices: [],
-  missingPreview: '',
+  uniqueSymbolCount: 0,
   checksumStatus: 'waiting',
   transfer: null,
   errorMessage: null,
 }
 
-const METADATA_ERROR_MESSAGE = 'Could not read transfer metadata from frame 0.'
+const METADATA_ERROR_MESSAGE = 'Could not read transfer metadata.'
 const SIZE_MISMATCH_MESSAGE =
   'Reconstructed file size does not match the sender metadata.'
 const CHECKSUM_FAILED_MESSAGE =
   'SHA-256 checksum does not match the sender. The file was not accepted.'
 const VERIFY_ERROR_MESSAGE = 'Could not verify the reconstructed file.'
+const DECODE_FAILED_MESSAGE =
+  'Could not decode the file from the collected fountain packets yet.'
 
 /**
- * Formats a short human-readable list of missing frame indices for the UI.
+ * Builds the public scan status snapshot from the current fountain store.
  */
-const formatMissingPreview = (missingIndices: number[]): string => {
-  if (missingIndices.length === 0) {
-    return ''
-  }
-
-  const preview = missingIndices
-    .slice(0, MISSING_INDICES_PREVIEW_LIMIT)
-    .map((index) => String(index))
-  const suffix =
-    missingIndices.length > MISSING_INDICES_PREVIEW_LIMIT
-      ? `, +${missingIndices.length - MISSING_INDICES_PREVIEW_LIMIT} more`
-      : ''
-
-  return `${preview.join(', ')}${suffix}`
-}
-
 const toScanStatus = (
-  store: ChunkStore,
-  lastFrameIndex: number | null,
+  store: FountainStore,
+  lastEsi: number | null,
   extras: Pick<
     QrScanStatus,
     'checksumStatus' | 'transfer' | 'errorMessage'
   >,
-): QrScanStatus => {
-  const totalFrames = store.totalFrames
-  const missingIndices =
-    totalFrames === null ? [] : getMissingIndices(store, totalFrames)
-
-  return {
-    lastFrameIndex,
-    totalFrames,
-    receivedCount: store.chunks.size,
-    missingIndices,
-    missingPreview: formatMissingPreview(missingIndices),
-    ...extras,
-  }
-}
+): QrScanStatus => ({
+  lastEsi,
+  sourceBlockCount: store.sourceBlockCount,
+  receivedCount:
+    store.symbols.size + (store.metadataPayload !== null ? 1 : 0),
+  uniqueSymbolCount: store.symbols.size,
+  ...extras,
+})
 
 /**
- * Continuously samples a live camera video, collects framed QR payloads by
- * index, reconstructs the file when complete, and verifies the SHA-256 digest.
+ * Continuously samples a live camera video, collects LT fountain QR payloads,
+ * reconstructs the file when enough unique symbols arrive, and verifies SHA-256.
  */
 export const useQrScan = ({
   video,
   enabled = true,
 }: UseQrScanOptions): QrScanStatus => {
   const [status, setStatus] = useState<QrScanStatus>(INITIAL_STATUS)
-  const storeRef = useRef<ChunkStore | null>(null)
+  const storeRef = useRef<FountainStore | null>(null)
   const verifyGenerationRef = useRef(0)
+  const verifiedSessionRef = useRef<number | null>(null)
 
   useEffect(() => {
-    storeRef.current = createChunkStore()
+    storeRef.current = createFountainStore()
     verifyGenerationRef.current += 1
+    verifiedSessionRef.current = null
     setStatus(INITIAL_STATUS)
 
     if (!enabled || !video) {
@@ -138,54 +116,14 @@ export const useQrScan = ({
     let isCancelled = false
 
     const verifyCompleteTransfer = async (
-      store: ChunkStore,
-      lastFrameIndex: number,
+      store: FountainStore,
+      lastEsi: number,
+      metadata: TransferMetadata,
     ) => {
-      const totalFrames = store.totalFrames
-
-      if (totalFrames === null) {
-        return
-      }
-
       const generation = verifyGenerationRef.current
 
       try {
-        const metadataPayload = store.chunks.get(0)
-
-        if (!metadataPayload) {
-          if (verifyGenerationRef.current !== generation || isCancelled) {
-            return
-          }
-
-          setStatus(
-            toScanStatus(store, lastFrameIndex, {
-              checksumStatus: 'failed',
-              transfer: null,
-              errorMessage: METADATA_ERROR_MESSAGE,
-            }),
-          )
-          return
-        }
-
-        const metadata: TransferMetadata | null =
-          unpackMetadata(metadataPayload)
-
-        if (!metadata) {
-          if (verifyGenerationRef.current !== generation || isCancelled) {
-            return
-          }
-
-          setStatus(
-            toScanStatus(store, lastFrameIndex, {
-              checksumStatus: 'failed',
-              transfer: null,
-              errorMessage: METADATA_ERROR_MESSAGE,
-            }),
-          )
-          return
-        }
-
-        const bytes = reconstructFile(store, totalFrames)
+        const bytes = tryReconstructFile(store, metadata.fileSize)
 
         if (!bytes) {
           if (verifyGenerationRef.current !== generation || isCancelled) {
@@ -193,10 +131,13 @@ export const useQrScan = ({
           }
 
           setStatus(
-            toScanStatus(store, lastFrameIndex, {
+            toScanStatus(store, lastEsi, {
               checksumStatus: 'incomplete',
               transfer: null,
-              errorMessage: null,
+              errorMessage:
+                store.symbols.size >= (store.sourceBlockCount ?? 0)
+                  ? DECODE_FAILED_MESSAGE
+                  : null,
             }),
           )
           return
@@ -208,7 +149,7 @@ export const useQrScan = ({
           }
 
           setStatus(
-            toScanStatus(store, lastFrameIndex, {
+            toScanStatus(store, lastEsi, {
               checksumStatus: 'failed',
               transfer: null,
               errorMessage: SIZE_MISMATCH_MESSAGE,
@@ -225,7 +166,7 @@ export const useQrScan = ({
 
         if (!digestsEqual(digest, metadata.sha256)) {
           setStatus(
-            toScanStatus(store, lastFrameIndex, {
+            toScanStatus(store, lastEsi, {
               checksumStatus: 'failed',
               transfer: null,
               errorMessage: CHECKSUM_FAILED_MESSAGE,
@@ -239,8 +180,10 @@ export const useQrScan = ({
             ? metadata.fileName
             : FALLBACK_FILE_NAME
 
+        verifiedSessionRef.current = store.sessionId
+
         setStatus(
-          toScanStatus(store, lastFrameIndex, {
+          toScanStatus(store, lastEsi, {
             checksumStatus: 'verified',
             transfer: {
               fileName,
@@ -257,7 +200,7 @@ export const useQrScan = ({
         }
 
         setStatus(
-          toScanStatus(store, lastFrameIndex, {
+          toScanStatus(store, lastEsi, {
             checksumStatus: 'failed',
             transfer: null,
             errorMessage: VERIFY_ERROR_MESSAGE,
@@ -291,35 +234,61 @@ export const useQrScan = ({
           const frame = unpackFrame(decodedBytes)
 
           if (frame) {
-            const previousStore = storeRef.current ?? createChunkStore()
-            const nextStore = addChunk(previousStore, frame)
+            const previousStore = storeRef.current ?? createFountainStore()
+            const nextStore = addFountainFrame(previousStore, frame)
 
             if (nextStore !== previousStore) {
               storeRef.current = nextStore
               verifyGenerationRef.current += 1
 
-              const missing =
-                nextStore.totalFrames === null
-                  ? []
-                  : getMissingIndices(nextStore, nextStore.totalFrames)
-
-              if (missing.length === 0 && nextStore.totalFrames !== null) {
-                setStatus(
-                  toScanStatus(nextStore, frame.frameIndex, {
-                    checksumStatus: 'verifying',
-                    transfer: null,
-                    errorMessage: null,
+              if (
+                nextStore.sessionId !== null &&
+                verifiedSessionRef.current === nextStore.sessionId
+              ) {
+                setStatus((current) =>
+                  toScanStatus(nextStore, frame.esi, {
+                    checksumStatus: current.checksumStatus,
+                    transfer: current.transfer,
+                    errorMessage: current.errorMessage,
                   }),
                 )
-                void verifyCompleteTransfer(nextStore, frame.frameIndex)
               } else {
-                setStatus(
-                  toScanStatus(nextStore, frame.frameIndex, {
-                    checksumStatus: 'incomplete',
-                    transfer: null,
-                    errorMessage: null,
-                  }),
-                )
+                const metadata =
+                  nextStore.metadataPayload !== null
+                    ? unpackMetadata(nextStore.metadataPayload)
+                    : null
+                const k = nextStore.sourceBlockCount
+                const canAttemptDecode =
+                  metadata !== null &&
+                  k !== null &&
+                  (k === 0 || nextStore.symbols.size >= k)
+
+                if (nextStore.metadataPayload !== null && metadata === null) {
+                  setStatus(
+                    toScanStatus(nextStore, frame.esi, {
+                      checksumStatus: 'failed',
+                      transfer: null,
+                      errorMessage: METADATA_ERROR_MESSAGE,
+                    }),
+                  )
+                } else if (canAttemptDecode && metadata) {
+                  setStatus(
+                    toScanStatus(nextStore, frame.esi, {
+                      checksumStatus: 'verifying',
+                      transfer: null,
+                      errorMessage: null,
+                    }),
+                  )
+                  void verifyCompleteTransfer(nextStore, frame.esi, metadata)
+                } else {
+                  setStatus(
+                    toScanStatus(nextStore, frame.esi, {
+                      checksumStatus: 'incomplete',
+                      transfer: null,
+                      errorMessage: null,
+                    }),
+                  )
+                }
               }
             }
           }

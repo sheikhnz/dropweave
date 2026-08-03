@@ -23,12 +23,12 @@ The goal is to make file sharing possible between virtually any two devices with
 
 1. The sender selects a file.
 2. The file is converted into binary data.
-3. The data is encoded into a stream of QR frames.
+3. The data is encoded with Luby Transform (LT) fountain codes into a stream of QR frames.
 4. The receiver scans the animated QR stream with its camera.
 5. Each scanned frame contributes information toward reconstructing the original file.
-6. Once enough frames have been received, the file is rebuilt and verified.
+6. Once any sufficient set of packets has been received, the file is rebuilt and verified.
 
-Future versions will use fountain codes, allowing frames to arrive in any order and tolerate dropped frames without requiring retransmission. This makes the protocol highly resilient to camera movement, poor lighting, and missed scans.
+Fountain coding lets frames arrive in any order and tolerates dropped frames without requiring retransmission of specific missing indices. This makes the protocol resilient to camera movement, poor lighting, and missed scans.
 
 ## Technology Stack
 

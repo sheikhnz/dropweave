@@ -16,9 +16,8 @@ const PAGE_DESCRIPTION =
   'Point the camera at the sending screen to decode the QR stream.'
 const BACK_HOME_LABEL = 'Back'
 const WAITING_LABEL = 'Waiting for QR frames…'
-const LAST_FRAME_LABEL = 'Last frame'
-const RECEIVED_FRAMES_LABEL = 'Received frames'
-const MISSING_FRAMES_LABEL = 'Missing frames'
+const LAST_PACKET_LABEL = 'Last packet ESI'
+const RECEIVED_PACKETS_LABEL = 'Unique LT packets'
 const CHECKSUM_LABEL = 'Checksum'
 const DOWNLOAD_LABEL = 'Download file'
 const FILENAME_LABEL = 'Filename'
@@ -27,7 +26,7 @@ const SHA256_LABEL = 'SHA-256'
 
 const CHECKSUM_STATUS_LABELS: Record<ChecksumStatus, string> = {
   waiting: 'Waiting for frames',
-  incomplete: 'Collecting frames',
+  incomplete: 'Collecting packets',
   verifying: 'Verifying SHA-256…',
   verified: 'Verified',
   failed: 'Failed',
@@ -54,17 +53,15 @@ const downloadTransfer = (transfer: ReconstructedTransfer) => {
 }
 
 /**
- * Receiver entry point: open the camera, collect QR chunks by index, reconstruct
- * the original file, verify SHA-256, and offer a download when intact.
+ * Receiver entry point: open the camera, collect LT fountain packets, decode
+ * when enough unique symbols arrive, verify SHA-256, and offer a download.
  */
 export const ReceiverPage = () => {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null)
   const {
-    lastFrameIndex,
-    totalFrames,
-    receivedCount,
-    missingIndices,
-    missingPreview,
+    lastEsi,
+    sourceBlockCount,
+    uniqueSymbolCount,
     checksumStatus,
     transfer,
     errorMessage,
@@ -85,13 +82,19 @@ export const ReceiverPage = () => {
     downloadTransfer(transfer)
   }, [transfer])
 
-  const hasDecodedFrame =
-    lastFrameIndex !== null && totalFrames !== null
-  const displayFrameNumber = hasDecodedFrame ? lastFrameIndex + 1 : null
+  const hasDecodedFrame = lastEsi !== null && sourceBlockCount !== null
+  const neededPackets = sourceBlockCount ?? 0
   const progressValue =
-    totalFrames !== null && totalFrames > 0
-      ? Math.round((receivedCount / totalFrames) * 100)
-      : null
+    checksumStatus === 'verified'
+      ? 100
+      : sourceBlockCount !== null && sourceBlockCount > 0
+        ? Math.min(
+            99,
+            Math.round((uniqueSymbolCount / sourceBlockCount) * 100),
+          )
+        : sourceBlockCount === 0 && checksumStatus !== 'waiting'
+          ? 100
+          : null
   const progressTone =
     checksumStatus === 'verified'
       ? 'success'
@@ -125,27 +128,21 @@ export const ReceiverPage = () => {
         <Progress
           value={progressValue}
           tone={progressTone}
-          aria-label={RECEIVED_FRAMES_LABEL}
+          aria-label={RECEIVED_PACKETS_LABEL}
         />
 
         <div className="flex flex-col gap-2 text-small">
           <p className="text-mono text-foreground" aria-live="polite">
             {hasDecodedFrame
-              ? `${LAST_FRAME_LABEL}: Frame ${displayFrameNumber} / ${totalFrames}`
+              ? `${LAST_PACKET_LABEL}: ${lastEsi.toLocaleString()}`
               : WAITING_LABEL}
           </p>
           <p className="text-mono text-foreground-muted">
-            {RECEIVED_FRAMES_LABEL}:{' '}
-            {totalFrames !== null
-              ? `${receivedCount.toLocaleString()} / ${totalFrames.toLocaleString()}`
-              : receivedCount.toLocaleString()}
+            {RECEIVED_PACKETS_LABEL}:{' '}
+            {sourceBlockCount !== null
+              ? `${uniqueSymbolCount.toLocaleString()} / ${neededPackets.toLocaleString()}`
+              : uniqueSymbolCount.toLocaleString()}
           </p>
-          {missingIndices.length > 0 && (
-            <p className="text-mono text-foreground-muted">
-              {MISSING_FRAMES_LABEL} ({missingIndices.length.toLocaleString()}
-              ): {missingPreview}
-            </p>
-          )}
           <p className="text-mono text-foreground-muted">
             {CHECKSUM_LABEL}: {CHECKSUM_STATUS_LABELS[checksumStatus]}
           </p>

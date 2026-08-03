@@ -22,7 +22,7 @@ import { CHUNK_SIZE, DISPLAY_FPS } from '@/lib/transfer/constants'
 
 const PAGE_TITLE = 'Send a file'
 const PAGE_DESCRIPTION =
-  'Load binary data, split it into 512-byte chunks, and stream each chunk as a QR code.'
+  'Load binary data, encode it with LT fountain codes, and stream QR packets.'
 const READ_ERROR_MESSAGE = 'Could not read that file. Try another one.'
 const ENCODE_ERROR_MESSAGE = 'Could not encode that file for transfer.'
 const CLEAR_LABEL = 'Clear'
@@ -30,7 +30,7 @@ const BACK_HOME_LABEL = 'Back'
 const FILENAME_LABEL = 'Filename'
 const SIZE_LABEL = 'Size'
 const TOTAL_BYTES_LABEL = 'Total bytes'
-const CHUNK_SIZE_LABEL = 'Chunk size'
+const BLOCK_SIZE_LABEL = 'Block size'
 const TOTAL_FRAMES_LABEL = 'Total frames'
 const CURRENT_FRAME_LABEL = 'Current frame'
 const FRAME_RATE_LABEL = 'Frame rate'
@@ -39,7 +39,7 @@ const SAMPLE_TEXT = 'DropWeave'
 const SAMPLE_NAME = 'sample.txt'
 const QR_SECTION_TITLE = 'QR stream'
 const QR_SECTION_DESCRIPTION =
-  'Frame 0 carries filename and SHA-256; each following 512-byte chunk is one QR at 15 FPS.'
+  'Metadata beacons carry filename and SHA-256; LT fountain packets reconstruct the file from any sufficient set at 15 FPS.'
 const QR_CANVAS_LABEL = 'Encoded QR code stream'
 const ABORT_ERROR_NAME = 'AbortError'
 
@@ -265,7 +265,7 @@ export const SenderPage = () => {
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-foreground-muted">{CHUNK_SIZE_LABEL}</dt>
+                  <dt className="text-foreground-muted">{BLOCK_SIZE_LABEL}</dt>
                   <dd className="text-mono text-foreground">
                     {CHUNK_SIZE.toLocaleString()} B
                   </dd>

@@ -1,20 +1,21 @@
 import { crc32 } from '@/lib/transfer/crc32'
+import { META_ESI } from '@/lib/transfer/constants'
 
 const SESSION_ID_BYTES = 4
-const TOTAL_FRAMES_BYTES = 4
-const FRAME_INDEX_BYTES = 4
+const SOURCE_BLOCK_COUNT_BYTES = 4
+const ESI_BYTES = 4
 const PAYLOAD_LENGTH_BYTES = 4
 export const FRAME_HEADER_BYTES =
   SESSION_ID_BYTES +
-  TOTAL_FRAMES_BYTES +
-  FRAME_INDEX_BYTES +
+  SOURCE_BLOCK_COUNT_BYTES +
+  ESI_BYTES +
   PAYLOAD_LENGTH_BYTES
 export const CRC32_BYTES = 4
 
 const SESSION_ID_OFFSET = 0
-const TOTAL_FRAMES_OFFSET = SESSION_ID_OFFSET + SESSION_ID_BYTES
-const FRAME_INDEX_OFFSET = TOTAL_FRAMES_OFFSET + TOTAL_FRAMES_BYTES
-const PAYLOAD_LENGTH_OFFSET = FRAME_INDEX_OFFSET + FRAME_INDEX_BYTES
+const SOURCE_BLOCK_COUNT_OFFSET = SESSION_ID_OFFSET + SESSION_ID_BYTES
+const ESI_OFFSET = SOURCE_BLOCK_COUNT_OFFSET + SOURCE_BLOCK_COUNT_BYTES
+const PAYLOAD_LENGTH_OFFSET = ESI_OFFSET + ESI_BYTES
 const PAYLOAD_OFFSET = PAYLOAD_LENGTH_OFFSET + PAYLOAD_LENGTH_BYTES
 
 const MAX_UINT32 = 0xffffffff
@@ -22,8 +23,8 @@ const INVALID_FRAME_MESSAGE = 'Invalid framed QR payload.'
 
 export type TransferFrame = {
   sessionId: number
-  frameIndex: number
-  totalFrames: number
+  sourceBlockCount: number
+  esi: number
   payload: Uint8Array
 }
 
@@ -34,23 +35,24 @@ const isUint32 = (value: number): boolean =>
   Number.isInteger(value) && value >= 0 && value <= MAX_UINT32
 
 /**
- * Packs a chunk into a binary QR frame with a fixed big-endian header and CRC32.
+ * Packs a transfer payload into a binary QR frame with a fixed big-endian
+ * header and CRC32.
  *
- * Layout: `uint32 BE sessionId` + `uint32 BE totalFrames` + `uint32 BE frameIndex`
+ * Layout: `uint32 BE sessionId` + `uint32 BE sourceBlockCount` + `uint32 BE esi`
  * + `uint32 BE payloadLength` + payload + `uint32 BE crc32` (over header + payload).
+ *
+ * `esi === META_ESI` marks a metadata frame; other ESI values identify LT symbols.
  */
 export const packFrame = ({
   sessionId,
-  frameIndex,
-  totalFrames,
+  sourceBlockCount,
+  esi,
   payload,
 }: TransferFrame): Uint8Array => {
   if (
     !isUint32(sessionId) ||
-    !isUint32(frameIndex) ||
-    !isUint32(totalFrames) ||
-    totalFrames < 1 ||
-    frameIndex >= totalFrames ||
+    !isUint32(sourceBlockCount) ||
+    !isUint32(esi) ||
     !isUint32(payload.byteLength)
   ) {
     throw new Error(INVALID_FRAME_MESSAGE)
@@ -63,8 +65,8 @@ export const packFrame = ({
   const bytes = new Uint8Array(buffer)
 
   view.setUint32(SESSION_ID_OFFSET, sessionId, false)
-  view.setUint32(TOTAL_FRAMES_OFFSET, totalFrames, false)
-  view.setUint32(FRAME_INDEX_OFFSET, frameIndex, false)
+  view.setUint32(SOURCE_BLOCK_COUNT_OFFSET, sourceBlockCount, false)
+  view.setUint32(ESI_OFFSET, esi, false)
   view.setUint32(PAYLOAD_LENGTH_OFFSET, payload.byteLength, false)
   bytes.set(payload, PAYLOAD_OFFSET)
 
@@ -87,17 +89,15 @@ export const unpackFrame = (bytes: Uint8Array): TransferFrame | null => {
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const sessionId = view.getUint32(SESSION_ID_OFFSET, false)
-  const totalFrames = view.getUint32(TOTAL_FRAMES_OFFSET, false)
-  const frameIndex = view.getUint32(FRAME_INDEX_OFFSET, false)
+  const sourceBlockCount = view.getUint32(SOURCE_BLOCK_COUNT_OFFSET, false)
+  const esi = view.getUint32(ESI_OFFSET, false)
   const payloadLength = view.getUint32(PAYLOAD_LENGTH_OFFSET, false)
 
   if (
     !isUint32(sessionId) ||
-    !isUint32(totalFrames) ||
-    !isUint32(frameIndex) ||
-    !isUint32(payloadLength) ||
-    totalFrames < 1 ||
-    frameIndex >= totalFrames
+    !isUint32(sourceBlockCount) ||
+    !isUint32(esi) ||
+    !isUint32(payloadLength)
   ) {
     return null
   }
@@ -118,8 +118,14 @@ export const unpackFrame = (bytes: Uint8Array): TransferFrame | null => {
 
   return {
     sessionId,
-    frameIndex,
-    totalFrames,
+    sourceBlockCount,
+    esi,
     payload: bytes.subarray(PAYLOAD_OFFSET, crcOffset),
   }
 }
+
+/**
+ * Returns true when the frame carries transfer metadata rather than an LT symbol.
+ */
+export const isMetadataFrame = (frame: TransferFrame): boolean =>
+  frame.esi === META_ESI
