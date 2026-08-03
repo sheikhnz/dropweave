@@ -22,9 +22,11 @@ export const HomePage = () => {
         </p>
       </div>
 
-      <Button asChild variant="primary" leadingIcon={FileUp}>
-        <Link to="/send">{SEND_CTA_LABEL}</Link>
-      </Button>
+      <div className="flex w-full max-w-xs flex-col gap-3">
+        <Button asChild variant="primary" fullWidth leadingIcon={FileUp}>
+          <Link to="/send">{SEND_CTA_LABEL}</Link>
+        </Button>
+      </div>
     </main>
   )
 }

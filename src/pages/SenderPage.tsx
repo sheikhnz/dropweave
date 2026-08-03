@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from '@/components/ui'
 import { formatBytes } from '@/lib/formatBytes'
+import { ICON_SIZES } from '@/lib/icons'
 
 const PAGE_TITLE = 'Send a file'
 const PAGE_DESCRIPTION =
@@ -68,14 +69,15 @@ export const SenderPage = () => {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-6 px-6 py-10">
       <div className="flex flex-col gap-3">
-        <Button
-          asChild
-          variant="ghost"
-          size="sm"
-          leadingIcon={ArrowLeft}
-          className="w-fit"
-        >
-          <Link to="/">{BACK_HOME_LABEL}</Link>
+        <Button asChild variant="ghost" size="sm" className="w-fit">
+          <Link to="/">
+            <ArrowLeft
+              size={ICON_SIZES.sm}
+              aria-hidden="true"
+              className="shrink-0"
+            />
+            {BACK_HOME_LABEL}
+          </Link>
         </Button>
 
         <div className="flex flex-col gap-1">
