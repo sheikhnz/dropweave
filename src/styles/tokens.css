@@ -1,0 +1,759 @@
+/**
+ * DropWeave design tokens.
+ *
+ * Three layers, in order:
+ *   1. Primitives  - raw neutral and accent ramps. Never referenced by components.
+ *   2. Semantics   - named roles (background, surface, foreground, primary, ...).
+ *                    Redefined under `.dark` and `[data-accent]`, so components
+ *                    never need a `dark:` prefix.
+ *   3. Bridge      - `@theme inline` maps semantics onto Tailwind namespaces so
+ *                    utilities like `bg-surface` exist and stay mode-aware.
+ *
+ * The `inline` keyword on the colour bridge is load bearing. A plain `@theme`
+ * resolves values at build time, which would freeze light mode into every
+ * utility. `inline` compiles utilities down to `var(--surface)` instead, so the
+ * `.dark` overrides below actually take effect.
+ *
+ * Primitive and semantic blocks are deliberately unlayered. Unlayered
+ * declarations outrank anything Tailwind emits into `@layer theme`, which is how
+ * `.dark` wins over the `:root` defaults.
+ */
+
+/* ---------------------------------------------------------------------------
+ * 1. Primitives - neutral ramp
+ *
+ * A hint of chroma at hue 265 keeps the greys cool rather than dead flat.
+ *
+ * The 450, 850, and 925 steps are off the standard 100-point grid. They exist
+ * because the two modes need different steps to clear the same contrast bar:
+ * 450 is the lightest grey that still reads as secondary text on a dark canvas,
+ * while 850 and 925 give dark mode the elevation range light mode gets for free
+ * between white and 100.
+ * ------------------------------------------------------------------------ */
+
+:root {
+  --neutral-0: oklch(1 0 0);
+  --neutral-50: oklch(0.985 0.001 265);
+  --neutral-100: oklch(0.97 0.002 265);
+  --neutral-200: oklch(0.937 0.003 265);
+  --neutral-300: oklch(0.885 0.004 265);
+  --neutral-400: oklch(0.715 0.006 265);
+  --neutral-450: oklch(0.625 0.007 265);
+  --neutral-500: oklch(0.55 0.007 265);
+  --neutral-600: oklch(0.455 0.007 265);
+  --neutral-700: oklch(0.371 0.006 265);
+  --neutral-800: oklch(0.269 0.005 265);
+  --neutral-850: oklch(0.224 0.005 265);
+  --neutral-900: oklch(0.194 0.004 265);
+  --neutral-925: oklch(0.168 0.004 265);
+  --neutral-950: oklch(0.145 0.003 265);
+  --neutral-1000: oklch(0 0 0);
+}
+
+/* ---------------------------------------------------------------------------
+ * 1. Primitives - accent ramps
+ *
+ * Exactly one accent is live at a time. `--accent-*` defaults to blue and is
+ * swapped wholesale by the `[data-accent]` blocks, so every downstream consumer
+ * of `--primary` follows without further wiring.
+ * ------------------------------------------------------------------------ */
+
+:root,
+[data-accent='blue'] {
+  --accent-50: oklch(0.97 0.014 254.604);
+  --accent-100: oklch(0.932 0.032 255.585);
+  --accent-200: oklch(0.882 0.059 254.128);
+  --accent-300: oklch(0.809 0.105 251.813);
+  --accent-400: oklch(0.707 0.165 254.624);
+  --accent-500: oklch(0.623 0.214 259.815);
+  --accent-600: oklch(0.546 0.245 262.881);
+  --accent-700: oklch(0.488 0.243 264.376);
+  --accent-800: oklch(0.424 0.199 265.638);
+  --accent-900: oklch(0.379 0.146 265.522);
+  --accent-950: oklch(0.282 0.091 267.935);
+}
+
+[data-accent='emerald'] {
+  --accent-50: oklch(0.979 0.021 166.113);
+  --accent-100: oklch(0.95 0.052 163.051);
+  --accent-200: oklch(0.905 0.093 164.15);
+  --accent-300: oklch(0.845 0.143 164.978);
+  --accent-400: oklch(0.765 0.177 163.223);
+  /* 500 and 600 sit below their stock emerald lightness: the originals could not
+     carry white text at 4.5:1 as a button fill, nor near-black text in dark mode. */
+  --accent-500: oklch(0.66 0.17 162.48);
+  --accent-600: oklch(0.535 0.145 163.225);
+  --accent-700: oklch(0.478 0.118 165.612);
+  --accent-800: oklch(0.432 0.095 166.913);
+  --accent-900: oklch(0.378 0.077 168.94);
+  --accent-950: oklch(0.262 0.051 172.552);
+}
+
+[data-accent='violet'] {
+  --accent-50: oklch(0.969 0.016 293.756);
+  --accent-100: oklch(0.943 0.029 294.588);
+  --accent-200: oklch(0.894 0.057 293.283);
+  --accent-300: oklch(0.811 0.111 293.571);
+  --accent-400: oklch(0.702 0.183 293.541);
+  /* Nudged up from 0.606, which landed a hair under 4.5:1 as the dark-mode fill. */
+  --accent-500: oklch(0.618 0.25 292.717);
+  --accent-600: oklch(0.541 0.281 293.009);
+  --accent-700: oklch(0.491 0.27 292.581);
+  --accent-800: oklch(0.432 0.232 292.759);
+  --accent-900: oklch(0.38 0.189 293.745);
+  --accent-950: oklch(0.283 0.141 291.089);
+}
+
+[data-accent='orange'] {
+  --accent-50: oklch(0.98 0.016 73.684);
+  --accent-100: oklch(0.954 0.038 75.164);
+  --accent-200: oklch(0.901 0.076 70.697);
+  --accent-300: oklch(0.837 0.128 66.29);
+  --accent-400: oklch(0.75 0.183 55.934);
+  --accent-500: oklch(0.705 0.213 47.604);
+  /* Stock orange is the lightest of the four ramps, so 600 and 700 need the
+     largest correction to carry white text and to read on a tinted wash. */
+  --accent-600: oklch(0.583 0.222 41.116);
+  --accent-700: oklch(0.52 0.195 38.402);
+  --accent-800: oklch(0.47 0.157 37.304);
+  --accent-900: oklch(0.408 0.123 38.172);
+  --accent-950: oklch(0.266 0.079 36.259);
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. Semantics - light mode
+ *
+ * Contrast targets: body text >= 4.5:1, UI boundaries and large text >= 3:1.
+ * Every solid state fill pairs with white text at the 600/700 ramp step, which
+ * is the lightest step that still clears 4.5:1.
+ * ------------------------------------------------------------------------ */
+
+:root {
+  --background: var(--neutral-0);
+  --surface: var(--neutral-50);
+  --surface-elevated: var(--neutral-0);
+  --surface-hover: var(--neutral-100);
+  --surface-active: var(--neutral-200);
+
+  --border: var(--neutral-200);
+  --border-muted: var(--neutral-100);
+  --border-strong: var(--neutral-300);
+  --border-input: var(--neutral-450);
+
+  --foreground: var(--neutral-950);
+  --foreground-muted: var(--neutral-600);
+  --foreground-subtle: var(--neutral-500);
+  --foreground-disabled: var(--neutral-400);
+
+  --primary: var(--accent-600);
+  --primary-hover: var(--accent-700);
+  --primary-active: var(--accent-800);
+  --primary-foreground: var(--neutral-0);
+  --primary-subtle-foreground: var(--accent-700);
+
+  --success: oklch(0.508 0.118 165.612);
+  --success-foreground: var(--neutral-0);
+  --success-subtle-foreground: oklch(0.432 0.095 166.913);
+
+  --warning: oklch(0.553 0.163 59.5);
+  --warning-foreground: var(--neutral-0);
+  --warning-subtle-foreground: oklch(0.47 0.137 55.5);
+
+  --danger: oklch(0.577 0.245 27.325);
+  --danger-hover: oklch(0.505 0.213 27.518);
+  --danger-active: oklch(0.444 0.177 26.899);
+  --danger-foreground: var(--neutral-0);
+  --danger-subtle-foreground: oklch(0.505 0.213 27.518);
+
+  --info: oklch(0.546 0.245 262.881);
+  --info-foreground: var(--neutral-0);
+  --info-subtle-foreground: oklch(0.488 0.243 264.376);
+
+  --overlay: oklch(0.145 0.003 265 / 0.4);
+  --ring: var(--primary);
+
+  --elevation-xs: 0 1px 2px 0 oklch(0.145 0.003 265 / 0.05);
+  --elevation-sm:
+    0 1px 2px 0 oklch(0.145 0.003 265 / 0.06), 0 1px 3px 0 oklch(0.145 0.003 265 / 0.04);
+  --elevation-md:
+    0 2px 4px -1px oklch(0.145 0.003 265 / 0.06), 0 4px 8px -2px oklch(0.145 0.003 265 / 0.05);
+  --elevation-lg:
+    0 4px 8px -2px oklch(0.145 0.003 265 / 0.07), 0 12px 24px -4px oklch(0.145 0.003 265 / 0.06);
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. Semantics - dark mode
+ *
+ * Solid fills invert the strategy: they use the vivid 500 ramp step paired with
+ * near-black text. A 500 fill under white text lands around 3.1:1 and fails AA,
+ * whereas the same fill under near-black text clears 6:1 and reads sharper
+ * against a dark canvas.
+ * ------------------------------------------------------------------------ */
+
+.dark {
+  --background: var(--neutral-950);
+  --surface: var(--neutral-925);
+  --surface-elevated: var(--neutral-900);
+  --surface-hover: var(--neutral-850);
+  --surface-active: var(--neutral-800);
+
+  --border: var(--neutral-800);
+  --border-muted: var(--neutral-850);
+  --border-strong: var(--neutral-700);
+  --border-input: var(--neutral-500);
+
+  --foreground: var(--neutral-50);
+  --foreground-muted: var(--neutral-400);
+  /* Light mode reads subtle text as darker than muted, dark mode as lighter, so
+     the two modes necessarily draw from opposite sides of the ramp. */
+  --foreground-subtle: var(--neutral-450);
+  --foreground-disabled: var(--neutral-600);
+
+  --primary: var(--accent-500);
+  --primary-hover: var(--accent-400);
+  --primary-active: var(--accent-300);
+  --primary-foreground: var(--neutral-950);
+  --primary-subtle-foreground: var(--accent-300);
+
+  --success: oklch(0.696 0.17 162.48);
+  --success-foreground: var(--neutral-950);
+  --success-subtle-foreground: oklch(0.845 0.143 164.978);
+
+  --warning: oklch(0.769 0.188 70.08);
+  --warning-foreground: var(--neutral-950);
+  --warning-subtle-foreground: oklch(0.879 0.169 91.605);
+
+  --danger: oklch(0.637 0.237 25.331);
+  --danger-hover: oklch(0.704 0.191 22.216);
+  --danger-active: oklch(0.808 0.114 19.571);
+  --danger-foreground: var(--neutral-950);
+  --danger-subtle-foreground: oklch(0.808 0.114 19.571);
+
+  --info: oklch(0.623 0.214 259.815);
+  --info-foreground: var(--neutral-950);
+  --info-subtle-foreground: oklch(0.809 0.105 251.813);
+
+  --overlay: oklch(0 0 0 / 0.65);
+
+  --elevation-xs: 0 1px 2px 0 oklch(0 0 0 / 0.3);
+  --elevation-sm: 0 1px 2px 0 oklch(0 0 0 / 0.4), 0 1px 3px 0 oklch(0 0 0 / 0.3);
+  --elevation-md: 0 2px 4px -1px oklch(0 0 0 / 0.4), 0 4px 8px -2px oklch(0 0 0 / 0.35);
+  --elevation-lg: 0 4px 8px -2px oklch(0 0 0 / 0.45), 0 12px 24px -4px oklch(0 0 0 / 0.4);
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. Semantics - mode independent
+ *
+ * Tinted backgrounds are derived rather than hand-picked. `color-mix` against
+ * `--background` means a single definition produces a pale wash in light mode
+ * and a deep one in dark mode.
+ * ------------------------------------------------------------------------ */
+
+:root,
+.dark {
+  --primary-subtle: color-mix(in oklab, var(--primary) 14%, var(--background));
+  --success-subtle: color-mix(in oklab, var(--success) 14%, var(--background));
+  --warning-subtle: color-mix(in oklab, var(--warning) 14%, var(--background));
+  --danger-subtle: color-mix(in oklab, var(--danger) 14%, var(--background));
+  --info-subtle: color-mix(in oklab, var(--info) 14%, var(--background));
+
+  --primary-border: color-mix(in oklab, var(--primary) 35%, var(--background));
+  --success-border: color-mix(in oklab, var(--success) 35%, var(--background));
+  --warning-border: color-mix(in oklab, var(--warning) 35%, var(--background));
+  --danger-border: color-mix(in oklab, var(--danger) 35%, var(--background));
+  --info-border: color-mix(in oklab, var(--info) 35%, var(--background));
+}
+
+/* ---------------------------------------------------------------------------
+ * Spacing
+ *
+ * Named by pixel value, which is a different axis from Tailwind's numeric
+ * utilities. Tailwind multiplies `--spacing` (0.25rem) by the utility number, so
+ * `p-4` is 16px and maps to `--space-16`. Both cover the same scale:
+ *
+ *   --space-1  1px    p-px      --space-16  16px   p-4
+ *   --space-2  2px    p-0.5     --space-20  20px   p-5
+ *   --space-4  4px    p-1       --space-24  24px   p-6
+ *   --space-6  6px    p-1.5     --space-32  32px   p-8
+ *   --space-8  8px    p-2       --space-40  40px   p-10
+ *   --space-12 12px   p-3       --space-48  48px   p-12
+ *                               --space-64  64px   p-16
+ *                               --space-80  80px   p-20
+ *
+ * Reach for the utilities in markup and the variables in raw CSS.
+ * ------------------------------------------------------------------------ */
+
+:root {
+  --space-1: 1px;
+  --space-2: 2px;
+  --space-4: 0.25rem;
+  --space-6: 0.375rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-20: 1.25rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-40: 2.5rem;
+  --space-48: 3rem;
+  --space-64: 4rem;
+  --space-80: 5rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion and z-index
+ *
+ * Durations live in `:root` rather than `@theme` so Tailwind does not also
+ * generate competing `duration-*` utilities. The `@utility` rules further down
+ * expose them by name.
+ * ------------------------------------------------------------------------ */
+
+:root {
+  --duration-fast: 100ms;
+  --duration-normal: 180ms;
+  --duration-slow: 250ms;
+
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-dropdown: 30;
+  --z-overlay: 40;
+  --z-dialog: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  --border-width: 1px;
+
+  --icon-sm: 16px;
+  --icon-md: 18px;
+  --icon-lg: 20px;
+  --icon-xl: 24px;
+}
+
+/**
+ * Reduced motion is handled at the source: collapsing the duration tokens means
+ * every transition, `@utility duration-*` class, and `--animate-*` composite
+ * built on them follows automatically.
+ *
+ * This block has to stay unlayered. The tokens above are unlayered too, and an
+ * unlayered declaration outranks anything inside a cascade layer regardless of
+ * order, so the same override placed in `@layer base` would silently lose.
+ * `index.css` keeps a blanket `!important` rule as the safety net for
+ * third-party keyframes that never read these tokens.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 1ms;
+    --duration-normal: 1ms;
+    --duration-slow: 1ms;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. Tailwind bridge
+ * ------------------------------------------------------------------------ */
+
+@theme inline {
+  --color-neutral-0: var(--neutral-0);
+  --color-neutral-50: var(--neutral-50);
+  --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
+  --color-neutral-300: var(--neutral-300);
+  --color-neutral-400: var(--neutral-400);
+  --color-neutral-450: var(--neutral-450);
+  --color-neutral-500: var(--neutral-500);
+  --color-neutral-600: var(--neutral-600);
+  --color-neutral-700: var(--neutral-700);
+  --color-neutral-800: var(--neutral-800);
+  --color-neutral-850: var(--neutral-850);
+  --color-neutral-900: var(--neutral-900);
+  --color-neutral-925: var(--neutral-925);
+  --color-neutral-950: var(--neutral-950);
+  --color-neutral-1000: var(--neutral-1000);
+
+  --color-accent-50: var(--accent-50);
+  --color-accent-100: var(--accent-100);
+  --color-accent-200: var(--accent-200);
+  --color-accent-300: var(--accent-300);
+  --color-accent-400: var(--accent-400);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+  --color-accent-700: var(--accent-700);
+  --color-accent-800: var(--accent-800);
+  --color-accent-900: var(--accent-900);
+  --color-accent-950: var(--accent-950);
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+
+  --color-border: var(--border);
+  --color-border-muted: var(--border-muted);
+  --color-border-strong: var(--border-strong);
+  /**
+   * Bridged as `input` rather than `border-input` so the utility reads
+   * `border-input` instead of `border-border-input`. Tailwind prefixes the
+   * namespace itself, and the doubled word is worse than the small asymmetry
+   * between the raw token name and the utility.
+   */
+  --color-input: var(--border-input);
+
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-foreground-subtle: var(--foreground-subtle);
+  --color-foreground-disabled: var(--foreground-disabled);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-primary-subtle-foreground: var(--primary-subtle-foreground);
+  --color-primary-border: var(--primary-border);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-subtle-foreground: var(--success-subtle-foreground);
+  --color-success-border: var(--success-border);
+
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-subtle-foreground: var(--warning-subtle-foreground);
+  --color-warning-border: var(--warning-border);
+
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-active: var(--danger-active);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-danger-subtle-foreground: var(--danger-subtle-foreground);
+  --color-danger-border: var(--danger-border);
+
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-subtle: var(--info-subtle);
+  --color-info-subtle-foreground: var(--info-subtle-foreground);
+  --color-info-border: var(--info-border);
+
+  --color-overlay: var(--overlay);
+  --color-ring: var(--ring);
+
+  --shadow-xs: var(--elevation-xs);
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+}
+
+/* ---------------------------------------------------------------------------
+ * Scales that replace their Tailwind defaults outright.
+ *
+ * Each namespace is reset to `initial` first. Without the reset, Tailwind's
+ * stock values survive alongside ours and nothing stops a stray `rounded-3xl`
+ * or `text-7xl` from re-entering the codebase.
+ * ------------------------------------------------------------------------ */
+
+@theme {
+  --font-sans:
+    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  --radius-*: initial;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --text-*: initial;
+
+  --text-display: 2.25rem;
+  --text-display--line-height: 2.5rem;
+  --text-display--font-weight: 600;
+  --text-display--letter-spacing: -0.028em;
+
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 2rem;
+  --text-heading--font-weight: 600;
+  --text-heading--letter-spacing: -0.021em;
+
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.625rem;
+  --text-title--font-weight: 550;
+  --text-title--letter-spacing: -0.015em;
+
+  --text-subtitle: 0.9375rem;
+  --text-subtitle--line-height: 1.375rem;
+  --text-subtitle--font-weight: 500;
+  --text-subtitle--letter-spacing: -0.009em;
+
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.375rem;
+  --text-body--font-weight: 400;
+  --text-body--letter-spacing: -0.006em;
+
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.25rem;
+  --text-small--font-weight: 400;
+  --text-small--letter-spacing: 0em;
+
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.125rem;
+  --text-caption--font-weight: 450;
+  --text-caption--letter-spacing: 0.005em;
+
+  --text-mono: 0.8125rem;
+  --text-mono--line-height: 1.25rem;
+  --text-mono--font-weight: 400;
+  --text-mono--letter-spacing: -0.01em;
+
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+
+  --animate-fade-in: fade-in var(--duration-normal) var(--ease-out);
+  --animate-fade-out: fade-out var(--duration-fast) var(--ease-in);
+  --animate-dialog-in: dialog-in var(--duration-normal) var(--ease-out);
+  --animate-dialog-out: dialog-out var(--duration-fast) var(--ease-in);
+  --animate-popover-in: popover-in var(--duration-fast) var(--ease-out);
+  --animate-popover-out: popover-out var(--duration-fast) var(--ease-in);
+  --animate-slide-in-right: slide-in-right var(--duration-slow) var(--ease-out);
+  --animate-slide-out-right: slide-out-right var(--duration-normal) var(--ease-in);
+  --animate-slide-in-left: slide-in-left var(--duration-slow) var(--ease-out);
+  --animate-slide-out-left: slide-out-left var(--duration-normal) var(--ease-in);
+  --animate-slide-in-top: slide-in-top var(--duration-slow) var(--ease-out);
+  --animate-slide-out-top: slide-out-top var(--duration-normal) var(--ease-in);
+  --animate-slide-in-bottom: slide-in-bottom var(--duration-slow) var(--ease-out);
+  --animate-slide-out-bottom: slide-out-bottom var(--duration-normal) var(--ease-in);
+  --animate-toast-in: toast-in var(--duration-slow) var(--ease-out);
+  --animate-toast-out: toast-out var(--duration-normal) var(--ease-in);
+  --animate-indeterminate: indeterminate 1.4s var(--ease-standard) infinite;
+  --animate-shimmer: shimmer 1.6s var(--ease-standard) infinite;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  /**
+   * Dialog and popover entrance use the individual `scale` property rather than
+   * `transform`. Tailwind v4's `-translate-*` utilities write to `translate`, and
+   * Radix poppers write position into `transform`. Animating `transform` here
+   * would stomp either one for a frame, which is why a dialog used to flash at
+   * the trigger before snapping to centre.
+   */
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      scale: 0.97;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+  @keyframes dialog-out {
+    from {
+      opacity: 1;
+      scale: 1;
+    }
+    to {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+  @keyframes popover-in {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+  @keyframes popover-out {
+    from {
+      opacity: 1;
+      scale: 1;
+    }
+    to {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+  @keyframes slide-in-right {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-out-right {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-out-left {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes slide-in-top {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  @keyframes slide-out-top {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-100%);
+    }
+  }
+  @keyframes slide-in-bottom {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  @keyframes slide-out-bottom {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+      scale: 0.98;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+  @keyframes toast-out {
+    from {
+      opacity: 1;
+      translate: 0 0;
+    }
+    to {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+  @keyframes indeterminate {
+    0% {
+      transform: translateX(-100%) scaleX(0.4);
+    }
+    50% {
+      transform: translateX(30%) scaleX(0.6);
+    }
+    100% {
+      transform: translateX(240%) scaleX(0.4);
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0.55;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Token-backed utilities
+ * ------------------------------------------------------------------------ */
+
+@utility duration-fast {
+  transition-duration: var(--duration-fast);
+}
+@utility duration-normal {
+  transition-duration: var(--duration-normal);
+}
+@utility duration-slow {
+  transition-duration: var(--duration-slow);
+}
+
+@utility z-sticky {
+  z-index: var(--z-sticky);
+}
+@utility z-dropdown {
+  z-index: var(--z-dropdown);
+}
+@utility z-overlay {
+  z-index: var(--z-overlay);
+}
+@utility z-dialog {
+  z-index: var(--z-dialog);
+}
+@utility z-toast {
+  z-index: var(--z-toast);
+}
+@utility z-tooltip {
+  z-index: var(--z-tooltip);
+}
+
+/**
+ * The single focus treatment for the entire system. Drawn as an outline rather
+ * than a ring so it never participates in layout or gets clipped by a parent
+ * with `overflow: hidden`.
+ */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/** Same treatment for components whose focus state is driven by Radix data attributes. */
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+}

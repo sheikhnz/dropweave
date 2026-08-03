@@ -1,1 +1,128 @@
 @import 'tailwindcss';
+@import './styles/tokens.css';
+
+/**
+ * Drives `dark:` from a class on `<html>` instead of `prefers-color-scheme`, so
+ * ThemeProvider can offer an explicit light/dark/system choice. Components
+ * rarely need the variant directly since the semantic tokens already swap
+ * themselves, but it stays available for the occasional one-off.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/**
+ * Base styles reach for `@apply` wherever the value originates in `@theme`.
+ * Tailwind only emits theme variables that some generated utility references, so
+ * writing `var(--font-sans)` by hand here would risk pointing at a variable that
+ * got tree-shaken out of the build.
+ */
+@layer base {
+  /**
+   * Tailwind's preflight resets every border to `currentColor`, which turns any
+   * bare `border` class into a full-contrast outline. Defaulting to the border
+   * token keeps 1px hairlines correct without repeating `border-border`.
+   */
+  *,
+  ::after,
+  ::before {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans text-body;
+
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* Inter's disambiguated glyphs: straight-tailed l, open-tailed g, single-storey a. */
+    font-feature-settings:
+      'cv05' 1,
+      'cv08' 1,
+      'cv11' 1,
+      'ss01' 1;
+    font-variant-ligatures: contextual;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 26%, transparent);
+    color: var(--foreground);
+  }
+
+  /* Baseline for anything not reachable through the `focus-ring` utility. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--foreground-subtle);
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    @apply font-mono;
+
+    font-feature-settings: 'zero' 1;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@layer base {
+  /**
+   * The duration tokens themselves are collapsed in `tokens.css`, which covers
+   * everything built on them. This is the safety net for animations that never
+   * read those tokens, such as keyframes shipped by a dependency.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    ::after,
+    ::before {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/**
+ * Scrollbars are chrome, not content. Keeping them on the neutral ramp stops
+ * them from competing with the accent for attention.
+ */
+@layer base {
+  * {
+    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--foreground-disabled);
+  }
+}
