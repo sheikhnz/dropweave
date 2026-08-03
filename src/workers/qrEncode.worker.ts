@@ -6,6 +6,7 @@ import type {
   QrEncodeWorkerResponse,
 } from '@/lib/qr/qrEncodeWorkerProtocol'
 import {
+  CHUNK_SIZE,
   FOUNTAIN_OVERHEAD,
   META_ESI,
 } from '@/lib/transfer/constants'
@@ -38,9 +39,30 @@ const postResponse = (message: QrEncodeWorkerResponse): void => {
 
 /**
  * How often to re-insert the metadata beacon among LT data frames.
+ *
+ * Metadata is required to finish a transfer (filename, size, SHA-256), so
+ * beacon often enough that a phone is unlikely to miss it entirely.
  */
 const metadataIntervalFor = (symbolCount: number): number =>
-  Math.max(1, Math.floor(symbolCount / 8))
+  Math.max(1, Math.floor(symbolCount / 24))
+
+/**
+ * Pads a payload to the LT block size so every QR uses the same version and
+ * on-screen scale (avoids metadata frames visually zooming in/out).
+ */
+const padPayloadToChunkSize = (payload: Uint8Array): Uint8Array => {
+  if (payload.byteLength === CHUNK_SIZE) {
+    return payload
+  }
+
+  if (payload.byteLength > CHUNK_SIZE) {
+    throw new Error(ENCODE_ERROR_MESSAGE)
+  }
+
+  const padded = new Uint8Array(CHUNK_SIZE)
+  padded.set(payload)
+  return padded
+}
 
 /**
  * Builds framed QR matrices for an LT fountain stream and streams each one
@@ -52,11 +74,13 @@ const encodeTransferStream = async (
   bytes: Uint8Array,
 ): Promise<void> => {
   const sha256 = await hashFile(bytes)
-  const metadata = packMetadata({
-    fileSize: bytes.byteLength,
-    sha256,
-    fileName,
-  })
+  const metadata = padPayloadToChunkSize(
+    packMetadata({
+      fileSize: bytes.byteLength,
+      sha256,
+      fileName,
+    }),
+  )
   const sourceBlocks = splitSourceBlocks(bytes)
   const sourceBlockCount = sourceBlocks.length
   const symbolCount =

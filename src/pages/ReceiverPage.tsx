@@ -10,6 +10,7 @@ import {
 } from '@/hooks/useQrScan'
 import { formatBytes } from '@/lib/formatBytes'
 import { ICON_SIZES } from '@/lib/icons'
+import { FOUNTAIN_OVERHEAD } from '@/lib/transfer/constants'
 
 const PAGE_TITLE = 'Receive a file'
 const PAGE_DESCRIPTION =
@@ -19,6 +20,7 @@ const WAITING_LABEL = 'Waiting for QR frames…'
 const LAST_PACKET_LABEL = 'Last packet ESI'
 const RECEIVED_PACKETS_LABEL = 'Unique LT packets'
 const CHECKSUM_LABEL = 'Checksum'
+const FILE_INFO_LABEL = 'File info'
 const DOWNLOAD_LABEL = 'Download file'
 const FILENAME_LABEL = 'Filename'
 const SIZE_LABEL = 'Size'
@@ -80,6 +82,12 @@ const downloadTransfer = (transfer: ReconstructedTransfer) => {
 }
 
 /**
+ * Expected unique LT symbols for one full fountain cycle.
+ */
+const expectedSymbolCountFor = (sourceBlockCount: number): number =>
+  sourceBlockCount === 0 ? 0 : Math.ceil(sourceBlockCount * FOUNTAIN_OVERHEAD)
+
+/**
  * Receiver entry point: open the camera, collect LT fountain packets, decode
  * when enough unique symbols arrive, verify SHA-256, and offer a download.
  */
@@ -89,6 +97,7 @@ export const ReceiverPage = () => {
     lastEsi,
     sourceBlockCount,
     uniqueSymbolCount,
+    hasMetadata,
     checksumStatus,
     transfer,
     errorMessage,
@@ -110,14 +119,17 @@ export const ReceiverPage = () => {
   }, [transfer])
 
   const hasDecodedFrame = lastEsi !== null && sourceBlockCount !== null
-  const neededPackets = sourceBlockCount ?? 0
+  const expectedSymbols =
+    sourceBlockCount !== null
+      ? expectedSymbolCountFor(sourceBlockCount)
+      : 0
   const progressValue =
     checksumStatus === 'verified'
       ? 100
-      : sourceBlockCount !== null && sourceBlockCount > 0
+      : sourceBlockCount !== null && expectedSymbols > 0
         ? Math.min(
             99,
-            Math.round((uniqueSymbolCount / sourceBlockCount) * 100),
+            Math.round((uniqueSymbolCount / expectedSymbols) * 100),
           )
         : sourceBlockCount === 0 && checksumStatus !== 'waiting'
           ? 100
@@ -130,8 +142,8 @@ export const ReceiverPage = () => {
         : 'primary'
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-0 py-4 sm:px-6 sm:py-8">
-      <div className="flex flex-col gap-2 px-4 sm:px-0">
+    <main className="mx-auto flex h-dvh w-full max-w-xl flex-col gap-4 overflow-hidden px-4 py-6 sm:px-6">
+      <div className="flex shrink-0 flex-col gap-3">
         <Button asChild variant="ghost" size="sm" className="w-fit">
           <Link to="/">
             <ArrowLeft
@@ -149,9 +161,12 @@ export const ReceiverPage = () => {
         </div>
       </div>
 
-      <CameraPreview onVideoReady={handleVideoReady} />
+      <CameraPreview
+        onVideoReady={handleVideoReady}
+        className="min-h-0 w-full flex-1 rounded-md"
+      />
 
-      <div className="flex flex-col gap-3 px-4 sm:px-0">
+      <div className="flex shrink-0 flex-col gap-3 pb-[env(safe-area-inset-bottom)]">
         <Progress
           value={progressValue}
           tone={progressTone}
@@ -167,52 +182,55 @@ export const ReceiverPage = () => {
           <p className="text-mono text-foreground-muted">
             {RECEIVED_PACKETS_LABEL}:{' '}
             {sourceBlockCount !== null
-              ? `${uniqueSymbolCount.toLocaleString()} / ${neededPackets.toLocaleString()}`
+              ? `${uniqueSymbolCount.toLocaleString()} / ${expectedSymbols.toLocaleString()}`
               : uniqueSymbolCount.toLocaleString()}
+          </p>
+          <p className="text-mono text-foreground-muted">
+            {FILE_INFO_LABEL}: {hasMetadata ? 'Received' : 'Waiting…'}
           </p>
           <p className="text-mono text-foreground-muted">
             {CHECKSUM_LABEL}: {CHECKSUM_STATUS_LABELS[checksumStatus]}
           </p>
         </div>
+
+        {errorMessage && (
+          <p className="text-small text-danger" role="alert">
+            {errorMessage}
+          </p>
+        )}
+
+        {transfer && checksumStatus === 'verified' && (
+          <div className="flex flex-col gap-3">
+            <dl className="flex flex-col gap-2 text-small">
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-foreground-muted">{FILENAME_LABEL}</dt>
+                <dd className="truncate text-right text-foreground">
+                  {transfer.fileName}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-foreground-muted">{SIZE_LABEL}</dt>
+                <dd className="text-foreground">
+                  {formatBytes(transfer.fileSize)}
+                </dd>
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="text-foreground-muted">{SHA256_LABEL}</dt>
+                <dd className="break-all text-mono text-caption text-foreground">
+                  {transfer.sha256Hex}
+                </dd>
+              </div>
+            </dl>
+            <Button
+              leadingIcon={Download}
+              onClick={handleDownload}
+              className="w-fit"
+            >
+              {DOWNLOAD_LABEL}
+            </Button>
+          </div>
+        )}
       </div>
-
-      {transfer && checksumStatus === 'verified' && (
-        <div className="flex flex-col gap-3 px-4 sm:px-0">
-          <dl className="flex flex-col gap-2 text-small">
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-foreground-muted">{FILENAME_LABEL}</dt>
-              <dd className="truncate text-right text-foreground">
-                {transfer.fileName}
-              </dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-foreground-muted">{SIZE_LABEL}</dt>
-              <dd className="text-foreground">
-                {formatBytes(transfer.fileSize)}
-              </dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt className="text-foreground-muted">{SHA256_LABEL}</dt>
-              <dd className="break-all text-mono text-foreground">
-                {transfer.sha256Hex}
-              </dd>
-            </div>
-          </dl>
-          <Button
-            leadingIcon={Download}
-            onClick={handleDownload}
-            className="w-fit"
-          >
-            {DOWNLOAD_LABEL}
-          </Button>
-        </div>
-      )}
-
-      {errorMessage && (
-        <p className="px-4 text-small text-danger sm:px-0" role="alert">
-          {errorMessage}
-        </p>
-      )}
     </main>
   )
 }

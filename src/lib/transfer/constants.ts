@@ -1,11 +1,16 @@
 /** Fixed payload size for each QR data frame / LT source block. */
 export const CHUNK_SIZE = 128
 
-/** Display rate for cycling QR frames on the sender screen. */
-export const DISPLAY_FPS = 10
+/**
+ * Display rate for cycling QR frames on the sender screen.
+ *
+ * Phone cameras + software QR decode need generous dwell per frame.
+ * Faster rates look smoother but drop most optical samples.
+ */
+export const DISPLAY_FPS = 8
 
 /** How many LT symbols to pre-generate relative to the source block count k. */
-export const FOUNTAIN_OVERHEAD = 2
+export const FOUNTAIN_OVERHEAD = 2.5
 
 /** Reserved ESI marking a metadata (non-LT) frame. */
 export const META_ESI = 0xffffffff

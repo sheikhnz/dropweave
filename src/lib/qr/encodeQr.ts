@@ -1,6 +1,7 @@
 import { wasmEncodeQr } from '@/lib/wasm/codec'
 
-const DEFAULT_ECC = 'M'
+/** Lower ECC → smaller QR version → larger modules on screen → easier to scan. */
+const DEFAULT_ECC = 'L'
 const DEFAULT_BORDER = 4
 const ENCODE_FAILED_MESSAGE =
   'Could not encode that payload as a QR code. Try a smaller file.'

@@ -8,10 +8,7 @@ import {
 } from '@/lib/transfer/collectFountain'
 import { unpackFrame } from '@/lib/transfer/frameCodec'
 import { digestsEqual, digestToHex, hashFile } from '@/lib/transfer/hashFile'
-import {
-  unpackMetadata,
-  type TransferMetadata,
-} from '@/lib/transfer/metadataCodec'
+import { unpackMetadata } from '@/lib/transfer/metadataCodec'
 
 const FALLBACK_FILE_NAME = 'received.bin'
 
@@ -34,6 +31,7 @@ export type QrScanStatus = {
   sourceBlockCount: number | null
   receivedCount: number
   uniqueSymbolCount: number
+  hasMetadata: boolean
   checksumStatus: ChecksumStatus
   transfer: ReconstructedTransfer | null
   errorMessage: string | null
@@ -49,31 +47,35 @@ const INITIAL_STATUS: QrScanStatus = {
   sourceBlockCount: null,
   receivedCount: 0,
   uniqueSymbolCount: 0,
+  hasMetadata: false,
   checksumStatus: 'waiting',
   transfer: null,
   errorMessage: null,
 }
 
 const METADATA_ERROR_MESSAGE = 'Could not read transfer metadata.'
+const WAITING_METADATA_MESSAGE =
+  'Packets received — keep scanning to catch the file info frame.'
 const SIZE_MISMATCH_MESSAGE =
   'Reconstructed file size does not match the sender metadata.'
 const CHECKSUM_FAILED_MESSAGE =
   'SHA-256 checksum does not match the sender. The file was not accepted.'
 const VERIFY_ERROR_MESSAGE = 'Could not verify the reconstructed file.'
 const DECODE_FAILED_MESSAGE =
-  'Could not decode the file from the collected fountain packets yet.'
+  'Still assembling the file from fountain packets — keep the camera steady.'
 
-/** Target scan cadence — keeps jsQR from starving the UI on high-res feeds. */
-const SCAN_INTERVAL_MS = 80
+/** Longest edge for decode samples — balance detail vs jsQR speed. */
+const MAX_SCAN_EDGE = 720
 
-/** Longest edge for decode samples; enough detail for ~V8–V12 QRs. */
-const MAX_SCAN_EDGE = 1280
+/**
+ * Batch rapid unique-packet arrivals before running an expensive decode/hash.
+ */
+const VERIFY_DEBOUNCE_MS = 40
 
 /**
  * LT often needs a little more than k symbols before belief propagation finishes.
- * Wait past this factor before surfacing a soft decode warning.
  */
-const DECODE_WARN_OVERHEAD = 1.15
+const DECODE_WARN_OVERHEAD = 1.2
 
 /**
  * Builds the public scan status snapshot from the current fountain store.
@@ -91,6 +93,7 @@ const toScanStatus = (
   receivedCount:
     store.symbols.size + (store.metadataPayload !== null ? 1 : 0),
   uniqueSymbolCount: store.symbols.size,
+  hasMetadata: store.metadataPayload !== null,
   ...extras,
 })
 
@@ -104,12 +107,10 @@ export const useQrScan = ({
 }: UseQrScanOptions): QrScanStatus => {
   const [status, setStatus] = useState<QrScanStatus>(INITIAL_STATUS)
   const storeRef = useRef<FountainStore | null>(null)
-  const verifyGenerationRef = useRef(0)
   const verifiedSessionRef = useRef<number | null>(null)
 
   useEffect(() => {
     storeRef.current = createFountainStore()
-    verifyGenerationRef.current += 1
     verifiedSessionRef.current = null
     setStatus(INITIAL_STATUS)
 
@@ -125,91 +126,171 @@ export const useQrScan = ({
     }
 
     let animationFrameId = 0
+    let verifyTimerId = 0
     let isCancelled = false
-    let lastScanAt = 0
+    let verifyInFlight = false
+    let verifyAgain = false
 
-    const verifyCompleteTransfer = async (
-      store: FountainStore,
-      lastEsi: number,
-      metadata: TransferMetadata,
-    ) => {
-      const generation = verifyGenerationRef.current
+    const verifyCompleteTransfer = async (lastEsi: number) => {
+      if (verifyInFlight) {
+        verifyAgain = true
+        return
+      }
+
+      verifyInFlight = true
 
       try {
-        const bytes = tryReconstructFile(store, metadata.fileSize)
+        do {
+          verifyAgain = false
 
-        if (!bytes) {
-          if (verifyGenerationRef.current !== generation || isCancelled) {
+          const store = storeRef.current
+          if (!store || isCancelled) {
             return
+          }
+
+          if (
+            store.sessionId !== null &&
+            verifiedSessionRef.current === store.sessionId
+          ) {
+            return
+          }
+
+          const metadata =
+            store.metadataPayload !== null
+              ? unpackMetadata(store.metadataPayload)
+              : null
+
+          if (store.metadataPayload !== null && metadata === null) {
+            setStatus(
+              toScanStatus(store, lastEsi, {
+                checksumStatus: 'failed',
+                transfer: null,
+                errorMessage: METADATA_ERROR_MESSAGE,
+              }),
+            )
+            return
+          }
+
+          if (!metadata) {
+            const k = store.sourceBlockCount ?? 0
+            setStatus(
+              toScanStatus(store, lastEsi, {
+                checksumStatus: 'incomplete',
+                transfer: null,
+                errorMessage:
+                  k > 0 && store.symbols.size >= k
+                    ? WAITING_METADATA_MESSAGE
+                    : null,
+              }),
+            )
+            continue
           }
 
           const k = store.sourceBlockCount ?? 0
-          const shouldWarn =
-            k > 0 && store.symbols.size >= Math.ceil(k * DECODE_WARN_OVERHEAD)
-
-          setStatus(
-            toScanStatus(store, lastEsi, {
-              checksumStatus: 'incomplete',
-              transfer: null,
-              errorMessage: shouldWarn ? DECODE_FAILED_MESSAGE : null,
-            }),
-          )
-          return
-        }
-
-        if (bytes.byteLength !== metadata.fileSize) {
-          if (verifyGenerationRef.current !== generation || isCancelled) {
-            return
+          if (k > 0 && store.symbols.size < k) {
+            setStatus(
+              toScanStatus(store, lastEsi, {
+                checksumStatus: 'incomplete',
+                transfer: null,
+                errorMessage: null,
+              }),
+            )
+            continue
           }
 
           setStatus(
             toScanStatus(store, lastEsi, {
-              checksumStatus: 'failed',
+              checksumStatus: 'verifying',
               transfer: null,
-              errorMessage: SIZE_MISMATCH_MESSAGE,
+              errorMessage: null,
             }),
           )
-          return
-        }
 
-        const digest = await hashFile(bytes)
+          const sessionId = store.sessionId
+          const bytes = tryReconstructFile(store, metadata.fileSize)
 
-        if (verifyGenerationRef.current !== generation || isCancelled) {
-          return
-        }
+          if (!bytes) {
+            if (isCancelled) {
+              return
+            }
 
-        if (!digestsEqual(digest, metadata.sha256)) {
+            const shouldWarn =
+              k > 0 && store.symbols.size >= Math.ceil(k * DECODE_WARN_OVERHEAD)
+
+            setStatus(
+              toScanStatus(store, lastEsi, {
+                checksumStatus: 'incomplete',
+                transfer: null,
+                errorMessage: shouldWarn ? DECODE_FAILED_MESSAGE : null,
+              }),
+            )
+            continue
+          }
+
+          if (bytes.byteLength !== metadata.fileSize) {
+            if (isCancelled) {
+              return
+            }
+
+            setStatus(
+              toScanStatus(store, lastEsi, {
+                checksumStatus: 'failed',
+                transfer: null,
+                errorMessage: SIZE_MISMATCH_MESSAGE,
+              }),
+            )
+            return
+          }
+
+          const digest = await hashFile(bytes)
+
+          if (isCancelled) {
+            return
+          }
+
+          if (storeRef.current?.sessionId !== sessionId) {
+            continue
+          }
+
+          if (!digestsEqual(digest, metadata.sha256)) {
+            setStatus(
+              toScanStatus(store, lastEsi, {
+                checksumStatus: 'failed',
+                transfer: null,
+                errorMessage: CHECKSUM_FAILED_MESSAGE,
+              }),
+            )
+            return
+          }
+
+          const fileName =
+            metadata.fileName.trim().length > 0
+              ? metadata.fileName
+              : FALLBACK_FILE_NAME
+
+          verifiedSessionRef.current = sessionId
+
           setStatus(
             toScanStatus(store, lastEsi, {
-              checksumStatus: 'failed',
-              transfer: null,
-              errorMessage: CHECKSUM_FAILED_MESSAGE,
+              checksumStatus: 'verified',
+              transfer: {
+                fileName,
+                fileSize: metadata.fileSize,
+                bytes,
+                sha256Hex: digestToHex(digest),
+              },
+              errorMessage: null,
             }),
           )
           return
+        } while (verifyAgain && !isCancelled)
+      } catch {
+        if (isCancelled) {
+          return
         }
 
-        const fileName =
-          metadata.fileName.trim().length > 0
-            ? metadata.fileName
-            : FALLBACK_FILE_NAME
-
-        verifiedSessionRef.current = store.sessionId
-
-        setStatus(
-          toScanStatus(store, lastEsi, {
-            checksumStatus: 'verified',
-            transfer: {
-              fileName,
-              fileSize: metadata.fileSize,
-              bytes,
-              sha256Hex: digestToHex(digest),
-            },
-            errorMessage: null,
-          }),
-        )
-      } catch {
-        if (verifyGenerationRef.current !== generation || isCancelled) {
+        const store = storeRef.current
+        if (!store) {
           return
         }
 
@@ -220,21 +301,73 @@ export const useQrScan = ({
             errorMessage: VERIFY_ERROR_MESSAGE,
           }),
         )
+      } finally {
+        verifyInFlight = false
       }
     }
 
-    const scanFrame = (timestamp: number) => {
+    const scheduleVerify = (lastEsi: number) => {
+      window.clearTimeout(verifyTimerId)
+      verifyTimerId = window.setTimeout(() => {
+        void verifyCompleteTransfer(lastEsi)
+      }, VERIFY_DEBOUNCE_MS)
+    }
+
+    const handleDecodedBytes = (bytes: Uint8Array) => {
+      const frame = unpackFrame(bytes)
+
+      if (!frame) {
+        return
+      }
+
+      const previousStore = storeRef.current ?? createFountainStore()
+      const nextStore = addFountainFrame(previousStore, frame)
+
+      if (nextStore === previousStore) {
+        return
+      }
+
+      storeRef.current = nextStore
+
+      if (
+        nextStore.sessionId !== null &&
+        verifiedSessionRef.current === nextStore.sessionId
+      ) {
+        setStatus((current) =>
+          toScanStatus(nextStore, frame.esi, {
+            checksumStatus: current.checksumStatus,
+            transfer: current.transfer,
+            errorMessage: current.errorMessage,
+          }),
+        )
+        return
+      }
+
+      const k = nextStore.sourceBlockCount
+      const hasMetadata = nextStore.metadataPayload !== null
+      const readyToDecode =
+        k !== null && (k === 0 || nextStore.symbols.size >= k)
+
+      setStatus(
+        toScanStatus(nextStore, frame.esi, {
+          checksumStatus: 'incomplete',
+          transfer: null,
+          errorMessage:
+            readyToDecode && !hasMetadata ? WAITING_METADATA_MESSAGE : null,
+        }),
+      )
+
+      if (readyToDecode) {
+        scheduleVerify(frame.esi)
+      }
+    }
+
+    const scanFrame = () => {
       if (isCancelled) {
         return
       }
 
       animationFrameId = window.requestAnimationFrame(scanFrame)
-
-      if (timestamp - lastScanAt < SCAN_INTERVAL_MS) {
-        return
-      }
-
-      lastScanAt = timestamp
 
       const { videoWidth, videoHeight, readyState } = video
 
@@ -265,84 +398,15 @@ export const useQrScan = ({
         return
       }
 
-      const frame = unpackFrame(decodedBytes)
-
-      if (!frame) {
-        return
-      }
-
-      const previousStore = storeRef.current ?? createFountainStore()
-      const nextStore = addFountainFrame(previousStore, frame)
-
-      if (nextStore === previousStore) {
-        return
-      }
-
-      storeRef.current = nextStore
-      verifyGenerationRef.current += 1
-
-      if (
-        nextStore.sessionId !== null &&
-        verifiedSessionRef.current === nextStore.sessionId
-      ) {
-        setStatus((current) =>
-          toScanStatus(nextStore, frame.esi, {
-            checksumStatus: current.checksumStatus,
-            transfer: current.transfer,
-            errorMessage: current.errorMessage,
-          }),
-        )
-        return
-      }
-
-      const metadata =
-        nextStore.metadataPayload !== null
-          ? unpackMetadata(nextStore.metadataPayload)
-          : null
-      const k = nextStore.sourceBlockCount
-      const canAttemptDecode =
-        metadata !== null &&
-        k !== null &&
-        (k === 0 || nextStore.symbols.size >= k)
-
-      if (nextStore.metadataPayload !== null && metadata === null) {
-        setStatus(
-          toScanStatus(nextStore, frame.esi, {
-            checksumStatus: 'failed',
-            transfer: null,
-            errorMessage: METADATA_ERROR_MESSAGE,
-          }),
-        )
-        return
-      }
-
-      if (canAttemptDecode && metadata) {
-        setStatus(
-          toScanStatus(nextStore, frame.esi, {
-            checksumStatus: 'verifying',
-            transfer: null,
-            errorMessage: null,
-          }),
-        )
-        void verifyCompleteTransfer(nextStore, frame.esi, metadata)
-        return
-      }
-
-      setStatus(
-        toScanStatus(nextStore, frame.esi, {
-          checksumStatus: 'incomplete',
-          transfer: null,
-          errorMessage: null,
-        }),
-      )
+      handleDecodedBytes(decodedBytes)
     }
 
     animationFrameId = window.requestAnimationFrame(scanFrame)
 
     return () => {
       isCancelled = true
-      verifyGenerationRef.current += 1
       window.cancelAnimationFrame(animationFrameId)
+      window.clearTimeout(verifyTimerId)
     }
   }, [enabled, video])
 

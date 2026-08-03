@@ -1,15 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { FileDropzone } from '@/components/sender/FileDropzone'
-import { QrCanvas } from '@/components/sender/QrCanvas'
+import { QrStreamCanvas } from '@/components/sender/QrStreamCanvas'
 import { Button } from '@/components/ui'
-import { useQrPlayback } from '@/hooks/useQrPlayback'
 import { formatBytes } from '@/lib/formatBytes'
 import { ICON_SIZES } from '@/lib/icons'
 import { encodeTransferStreamInWorker } from '@/lib/qr/encodeTransferStreamWorker'
 import type { QrMatrix } from '@/lib/qr/encodeQr'
-import { DISPLAY_FPS, MAX_TRANSFER_BYTES } from '@/lib/transfer/constants'
+import { MAX_TRANSFER_BYTES } from '@/lib/transfer/constants'
 
 const PAGE_TITLE = 'Send a file'
 const PAGE_DESCRIPTION =
@@ -58,6 +57,7 @@ export const SenderPage = () => {
   const [isReading, setIsReading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [encodedStream, setEncodedStream] = useState<EncodedStream | null>(null)
+  const [frameIndex, setFrameIndex] = useState(0)
 
   useEffect(() => {
     if (!payload) {
@@ -68,6 +68,7 @@ export const SenderPage = () => {
     const abortController = new AbortController()
 
     setEncodedStream(EMPTY_ENCODED_STREAM)
+    setFrameIndex(0)
 
     const encode = async () => {
       try {
@@ -83,10 +84,10 @@ export const SenderPage = () => {
                 error: null,
               }))
             },
-            onFrame: (frameIndex, matrix) => {
+            onFrame: (nextFrameIndex, matrix) => {
               setEncodedStream((current) => {
                 const nextMatrices = [...(current?.matrices ?? [])]
-                nextMatrices[frameIndex] = matrix
+                nextMatrices[nextFrameIndex] = matrix
 
                 return {
                   matrices: nextMatrices,
@@ -138,12 +139,19 @@ export const SenderPage = () => {
     matrices.length === expectedTotalFrames &&
     matrices.every((matrix) => matrix != null)
 
-  const frameIndex = useQrPlayback({
-    frameCount: playbackReady ? matrices.length : 0,
-    fps: DISPLAY_FPS,
-    enabled: playbackReady,
-  })
-  const currentMatrix = playbackReady ? (matrices[frameIndex] ?? null) : null
+  const readyMatrices = useMemo(
+    () => (playbackReady ? matrices : []),
+    [playbackReady, matrices],
+  )
+
+  const qrGridSize = useMemo(
+    () =>
+      readyMatrices.reduce(
+        (largest, matrix) => Math.max(largest, matrix.size),
+        0,
+      ),
+    [readyMatrices],
+  )
 
   const handleFile = useCallback(async (file: File) => {
     setIsReading(true)
@@ -177,6 +185,11 @@ export const SenderPage = () => {
     setPayload(null)
     setEncodedStream(null)
     setErrorMessage(null)
+    setFrameIndex(0)
+  }, [])
+
+  const handleFrameIndex = useCallback((nextIndex: number) => {
+    setFrameIndex(nextIndex)
   }, [])
 
   const encodeError = encodedStream?.error ?? null
@@ -224,12 +237,13 @@ export const SenderPage = () => {
             </Button>
           </div>
 
-          {currentMatrix ? (
+          {playbackReady ? (
             <>
-              <QrCanvas
-                matrix={currentMatrix}
+              <QrStreamCanvas
+                matrices={readyMatrices}
+                gridSize={qrGridSize}
                 label={QR_CANVAS_LABEL}
-                className="max-w-lg"
+                onFrameIndex={handleFrameIndex}
               />
               <p
                 className="text-center text-mono text-foreground-muted"

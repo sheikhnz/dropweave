@@ -50,7 +50,9 @@ export const packMetadata = ({
 /**
  * Unpacks a metadata payload produced by `packMetadata`.
  *
- * Returns `null` when the buffer is too short or the header values are invalid.
+ * Accepts trailing padding so metadata frames can be sized like LT payloads
+ * (same QR version → no optical zoom between frames). Returns `null` when the
+ * buffer is too short or the header values are invalid.
  */
 export const unpackMetadata = (bytes: Uint8Array): TransferMetadata | null => {
   if (bytes.byteLength < METADATA_FIXED_BYTES) {
@@ -64,7 +66,7 @@ export const unpackMetadata = (bytes: Uint8Array): TransferMetadata | null => {
   if (
     !Number.isInteger(fileSize) ||
     fileSize < 0 ||
-    bytes.byteLength !== METADATA_FIXED_BYTES + nameLen
+    bytes.byteLength < METADATA_FIXED_BYTES + nameLen
   ) {
     return null
   }
@@ -73,7 +75,10 @@ export const unpackMetadata = (bytes: Uint8Array): TransferMetadata | null => {
     FILE_SIZE_BYTES,
     FILE_SIZE_BYTES + SHA256_BYTE_LENGTH,
   )
-  const nameBytes = bytes.subarray(METADATA_FIXED_BYTES)
+  const nameBytes = bytes.subarray(
+    METADATA_FIXED_BYTES,
+    METADATA_FIXED_BYTES + nameLen,
+  )
   const fileName = new TextDecoder().decode(nameBytes)
 
   return {

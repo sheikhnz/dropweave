@@ -7,10 +7,28 @@ const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
   audio: false,
   video: {
     facingMode: { ideal: 'environment' },
-    width: { ideal: 1920 },
-    height: { ideal: 1080 },
+    width: { ideal: 1280 },
+    height: { ideal: 720 },
     frameRate: { ideal: 30 },
   },
+}
+
+/**
+ * Best-effort continuous autofocus — ignored when the device does not support it.
+ */
+const preferContinuousFocus = async (stream: MediaStream): Promise<void> => {
+  const [track] = stream.getVideoTracks()
+  if (!track) {
+    return
+  }
+
+  try {
+    await track.applyConstraints({
+      advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
+    })
+  } catch {
+    // Optional capability.
+  }
 }
 
 const STARTING_LABEL = 'Starting camera…'
@@ -29,11 +47,10 @@ type CameraPreviewProps = {
 }
 
 /**
- * Opens the device camera via `getUserMedia` and renders a live viewfinder.
+ * Opens the device camera via `getUserMedia` and renders a full-width viewfinder.
  *
- * Requests a high-resolution rear camera when available, letterboxes the feed
- * so the scanned frame matches what the user sees, and overlays a finder to
- * keep the QR centered.
+ * Requests a high-resolution rear camera when available. The preview fills the
+ * container with `object-cover`; scanning still samples the full camera frame.
  */
 export const CameraPreview = ({
   className,
@@ -63,6 +80,7 @@ export const CameraPreview = ({
     const startCamera = async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS)
+        await preferContinuousFocus(stream)
 
         if (isCancelled) {
           stream.getTracks().forEach((track) => track.stop())
@@ -116,7 +134,6 @@ export const CameraPreview = ({
     <div
       className={cn(
         'relative w-full overflow-hidden bg-black',
-        'aspect-square min-h-[55dvh] max-h-[75dvh]',
         className,
       )}
     >
@@ -127,7 +144,7 @@ export const CameraPreview = ({
         autoPlay
         aria-label={PREVIEW_LABEL}
         className={cn(
-          'size-full object-contain',
+          'size-full object-cover',
           (isStarting || errorMessage) && 'invisible',
         )}
       />
@@ -136,14 +153,14 @@ export const CameraPreview = ({
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-[12%] border border-white/35"
+            className="pointer-events-none absolute inset-[10%] sm:inset-[14%]"
           >
-            <span className="absolute top-0 left-0 size-6 border-t-2 border-l-2 border-white" />
-            <span className="absolute top-0 right-0 size-6 border-t-2 border-r-2 border-white" />
-            <span className="absolute bottom-0 left-0 size-6 border-b-2 border-l-2 border-white" />
-            <span className="absolute right-0 bottom-0 size-6 border-r-2 border-b-2 border-white" />
+            <span className="absolute top-0 left-0 size-7 border-t-2 border-l-2 border-white" />
+            <span className="absolute top-0 right-0 size-7 border-t-2 border-r-2 border-white" />
+            <span className="absolute bottom-0 left-0 size-7 border-b-2 border-l-2 border-white" />
+            <span className="absolute right-0 bottom-0 size-7 border-r-2 border-b-2 border-white" />
           </div>
-          <p className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-small text-white/90">
+          <p className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-small text-white/90 drop-shadow">
             {SCAN_HINT}
           </p>
         </>
