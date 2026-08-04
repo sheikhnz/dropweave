@@ -9,6 +9,7 @@ export type QrEncodeWorkerEncodeRequest = {
   requestId: string
   fileName: string
   bytes: ArrayBuffer
+  chunkSize: number
 }
 
 export type QrEncodeWorkerRequest =

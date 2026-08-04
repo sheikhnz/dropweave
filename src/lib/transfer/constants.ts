@@ -1,13 +1,25 @@
-/** Fixed payload size for each QR data frame / LT source block. */
+/** Default payload size for each QR data frame / LT source block. */
 export const CHUNK_SIZE = 128
 
-/**
- * Default display rate for cycling QR frames on the sender screen (Fast mode).
- */
-export const DISPLAY_FPS = 12
+/** Smallest selectable LT block size on the sender. */
+export const CHUNK_SIZE_MIN = 64
 
-/** Slower dwell mode for difficult phone-camera conditions. */
-export const DISPLAY_FPS_SLOW = 8
+/** Largest selectable LT block size on the sender. */
+export const CHUNK_SIZE_MAX = 256
+
+/** Chunk-size slider step (bytes). */
+export const CHUNK_SIZE_STEP = 32
+
+/**
+ * Default display rate for cycling QR frames on the sender screen.
+ */
+export const DISPLAY_FPS = 8
+
+/** Slowest selectable QR stream rate. */
+export const DISPLAY_FPS_MIN = 4
+
+/** Fastest selectable QR stream rate. */
+export const DISPLAY_FPS_MAX = 20
 
 /** How many LT symbols to pre-generate relative to the source block count k. */
 export const FOUNTAIN_OVERHEAD = 2

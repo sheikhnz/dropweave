@@ -12,6 +12,7 @@ const ENCODE_ERROR_MESSAGE = 'Could not encode that file for transfer.'
 export type EncodeTransferStreamWorkerPayload = {
   name: string
   bytes: Uint8Array
+  chunkSize: number
 }
 
 export type EncodeTransferStreamWorkerOptions = {
@@ -195,6 +196,7 @@ export const encodeTransferStreamInWorker = async (
       requestId,
       fileName: payload.name,
       bytes: bytesBuffer,
+      chunkSize: payload.chunkSize,
     }
 
     worker.postMessage(request, [bytesBuffer])

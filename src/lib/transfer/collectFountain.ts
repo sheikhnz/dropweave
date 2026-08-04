@@ -95,7 +95,13 @@ export const tryReconstructFile = (
     payload,
   }))
 
-  const blocks = decodeLtBlocks(packets, k, store.sessionId)
+  const blockSize = packets[0]?.payload.byteLength
+
+  if (!blockSize) {
+    return null
+  }
+
+  const blocks = decodeLtBlocks(packets, k, store.sessionId, blockSize)
 
   if (!blocks) {
     return null

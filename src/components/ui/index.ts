@@ -97,6 +97,7 @@ export {
 } from '@/components/ui/Select'
 export { Separator } from '@/components/ui/Separator'
 export { Skeleton } from '@/components/ui/Skeleton'
+export { Slider } from '@/components/ui/Slider'
 export { Spinner } from '@/components/ui/Spinner'
 export { Switch } from '@/components/ui/Switch'
 export {

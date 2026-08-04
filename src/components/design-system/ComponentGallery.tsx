@@ -73,6 +73,7 @@ import {
   SelectValue,
   Separator,
   Skeleton,
+  Slider,
   Spinner,
   Switch,
   Table,
@@ -333,6 +334,34 @@ export const FormGallery = () => {
           <div className="flex items-center gap-2">
             <Switch id="showcase-switch-disabled" disabled />
             <Label htmlFor="showcase-switch-disabled">Disabled</Label>
+          </div>
+        </div>
+      </ShowcaseBlock>
+
+      <ShowcaseBlock label="Slider">
+        <div className="flex max-w-sm flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="showcase-slider-md">Stream speed</Label>
+            <Slider id="showcase-slider-md" defaultValue={8} min={4} max={20} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="showcase-slider-sm">Small</Label>
+            <Slider
+              id="showcase-slider-sm"
+              size="sm"
+              defaultValue={128}
+              min={64}
+              max={256}
+              step={32}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="showcase-slider-disabled">Disabled</Label>
+            <Slider
+              id="showcase-slider-disabled"
+              defaultValue={40}
+              disabled
+            />
           </div>
         </div>
       </ShowcaseBlock>

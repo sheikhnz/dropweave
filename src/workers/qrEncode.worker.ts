@@ -7,6 +7,8 @@ import type {
 } from '@/lib/qr/qrEncodeWorkerProtocol'
 import {
   CHUNK_SIZE,
+  CHUNK_SIZE_MAX,
+  CHUNK_SIZE_MIN,
   FOUNTAIN_OVERHEAD,
   META_ESI,
 } from '@/lib/transfer/constants'
@@ -16,6 +18,7 @@ import { packMetadata } from '@/lib/transfer/metadataCodec'
 
 const ENCODE_ERROR_MESSAGE = 'Could not encode that file for transfer.'
 const UNKNOWN_REQUEST_MESSAGE = 'Unsupported worker request.'
+const INVALID_CHUNK_SIZE_MESSAGE = 'Chunk size is out of range.'
 
 type WorkerScope = {
   postMessage: (message: QrEncodeWorkerResponse) => void
@@ -47,19 +50,27 @@ const metadataIntervalFor = (symbolCount: number): number =>
   Math.max(1, Math.floor(symbolCount / 24))
 
 /**
- * Pads a payload to the LT block size so every QR uses the same version and
- * on-screen scale (avoids metadata frames visually zooming in/out).
+ * Returns true when `chunkSize` is a supported LT block size.
  */
-const padPayloadToChunkSize = (payload: Uint8Array): Uint8Array => {
-  if (payload.byteLength === CHUNK_SIZE) {
+const isValidChunkSize = (chunkSize: number): boolean =>
+  Number.isInteger(chunkSize) &&
+  chunkSize >= CHUNK_SIZE_MIN &&
+  chunkSize <= CHUNK_SIZE_MAX
+
+/**
+ * Pads a payload up to the LT block size so metadata frames match data-frame
+ * density when possible. Long filenames may exceed `chunkSize`; those stay
+ * unpadded rather than failing the encode.
+ */
+const padPayloadToChunkSize = (
+  payload: Uint8Array,
+  chunkSize: number,
+): Uint8Array => {
+  if (payload.byteLength >= chunkSize) {
     return payload
   }
 
-  if (payload.byteLength > CHUNK_SIZE) {
-    throw new Error(ENCODE_ERROR_MESSAGE)
-  }
-
-  const padded = new Uint8Array(CHUNK_SIZE)
+  const padded = new Uint8Array(chunkSize)
   padded.set(payload)
   return padded
 }
@@ -72,6 +83,7 @@ const encodeTransferStream = async (
   requestId: string,
   fileName: string,
   bytes: Uint8Array,
+  chunkSize: number,
 ): Promise<void> => {
   const sha256 = await hashFile(bytes)
   const metadata = padPayloadToChunkSize(
@@ -80,8 +92,9 @@ const encodeTransferStream = async (
       sha256,
       fileName,
     }),
+    chunkSize,
   )
-  const sourceBlocks = splitSourceBlocks(bytes)
+  const sourceBlocks = splitSourceBlocks(bytes, chunkSize)
   const sourceBlockCount = sourceBlocks.length
   const symbolCount =
     sourceBlockCount === 0
@@ -121,7 +134,7 @@ const encodeTransferStream = async (
       emitFrame(META_ESI, metadata)
     }
 
-    const symbol = encodeLtSymbol(sourceBlocks, sessionId, esi)
+    const symbol = encodeLtSymbol(sourceBlocks, sessionId, esi, chunkSize)
     emitFrame(symbol.esi, symbol.payload)
   }
 
@@ -145,18 +158,30 @@ workerScope.onmessage = (event: MessageEvent<QrEncodeWorkerRequest>) => {
     return
   }
 
-  const { requestId, fileName, bytes } = request
+  const { requestId, fileName, bytes, chunkSize = CHUNK_SIZE } = request
 
-  void encodeTransferStream(requestId, fileName, new Uint8Array(bytes)).catch(
-    (error: unknown) => {
-      postResponse({
-        type: 'error',
-        requestId,
-        message:
-          error instanceof Error ? error.message : ENCODE_ERROR_MESSAGE,
-      })
-    },
-  )
+  if (!isValidChunkSize(chunkSize)) {
+    postResponse({
+      type: 'error',
+      requestId,
+      message: INVALID_CHUNK_SIZE_MESSAGE,
+    })
+    return
+  }
+
+  void encodeTransferStream(
+    requestId,
+    fileName,
+    new Uint8Array(bytes),
+    chunkSize,
+  ).catch((error: unknown) => {
+    postResponse({
+      type: 'error',
+      requestId,
+      message:
+        error instanceof Error ? error.message : ENCODE_ERROR_MESSAGE,
+    })
+  })
 }
 
 postResponse({ type: 'ready' })
