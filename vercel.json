@@ -3,5 +3,6 @@
   "installCommand": "bash scripts/vercel-install.sh",
   "buildCommand": "pnpm run build",
   "framework": "vite",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
