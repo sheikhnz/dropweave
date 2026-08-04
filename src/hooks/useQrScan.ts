@@ -28,6 +28,10 @@ export type QrScanStatus = {
   receivedCount: number
   uniqueSymbolCount: number
   hasMetadata: boolean
+  /** Filename from the metadata beacon, when it has been scanned. */
+  fileName: string | null
+  /** Declared file size from the metadata beacon, when available. */
+  fileSize: number | null
   checksumStatus: ChecksumStatus
   transfer: ReconstructedTransfer | null
   errorMessage: string | null
@@ -44,6 +48,8 @@ const INITIAL_STATUS: QrScanStatus = {
   receivedCount: 0,
   uniqueSymbolCount: 0,
   hasMetadata: false,
+  fileName: null,
+  fileSize: null,
   checksumStatus: 'waiting',
   transfer: null,
   errorMessage: null,
@@ -65,20 +71,51 @@ const MAX_SCAN_EDGE = 720
 const VERIFY_DEBOUNCE_MS = 40
 
 /**
+ * Reads displayable file identity from a metadata payload, if present and valid.
+ */
+const readMetadataIdentity = (
+  store: FountainStore,
+): { fileName: string | null; fileSize: number | null; hasMetadata: boolean } => {
+  if (store.metadataPayload === null) {
+    return { fileName: null, fileSize: null, hasMetadata: false }
+  }
+
+  const metadata = unpackMetadata(store.metadataPayload)
+
+  if (!metadata) {
+    return { fileName: null, fileSize: null, hasMetadata: true }
+  }
+
+  const trimmedName = metadata.fileName.trim()
+
+  return {
+    fileName: trimmedName.length > 0 ? trimmedName : FALLBACK_FILE_NAME,
+    fileSize: metadata.fileSize,
+    hasMetadata: true,
+  }
+}
+
+/**
  * Builds the public scan status snapshot from the current fountain store.
  */
 const toScanStatus = (
   store: FountainStore,
   lastEsi: number | null,
   extras: Pick<QrScanStatus, 'checksumStatus' | 'transfer' | 'errorMessage'>,
-): QrScanStatus => ({
-  lastEsi,
-  sourceBlockCount: store.sourceBlockCount,
-  receivedCount: store.symbols.size + (store.metadataPayload !== null ? 1 : 0),
-  uniqueSymbolCount: store.symbols.size,
-  hasMetadata: store.metadataPayload !== null,
-  ...extras,
-})
+): QrScanStatus => {
+  const identity = readMetadataIdentity(store)
+
+  return {
+    lastEsi,
+    sourceBlockCount: store.sourceBlockCount,
+    receivedCount: store.symbols.size + (store.metadataPayload !== null ? 1 : 0),
+    uniqueSymbolCount: store.symbols.size,
+    hasMetadata: identity.hasMetadata,
+    fileName: identity.fileName,
+    fileSize: identity.fileSize,
+    ...extras,
+  }
+}
 
 /**
  * Continuously samples a live camera video, collects LT fountain QR payloads,

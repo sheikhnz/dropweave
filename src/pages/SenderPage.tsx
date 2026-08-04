@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { FileDropzone } from '@/components/sender/FileDropzone'
+import { QrEncodeSkeleton } from '@/components/sender/QrEncodeSkeleton'
 import { QrStreamCanvas } from '@/components/sender/QrStreamCanvas'
 import { Button, Label, Slider } from '@/components/ui'
 import { ICON_SIZES } from '@/lib/icons'
@@ -367,16 +368,20 @@ export const SenderPage = () => {
             </Button>
           </div>
 
-          {playbackReady ? (
+          {(playbackReady || showInitialEncoding) && (
             <>
-              <QrStreamCanvas
-                matrices={readyMatrices}
-                readyCount={readyCount}
-                gridSize={qrGridSize}
-                fps={displayFps}
-                label={QR_CANVAS_LABEL}
-                onFrameIndex={handleFrameIndex}
-              />
+              {playbackReady ? (
+                <QrStreamCanvas
+                  matrices={readyMatrices}
+                  readyCount={readyCount}
+                  gridSize={qrGridSize}
+                  fps={displayFps}
+                  label={QR_CANVAS_LABEL}
+                  onFrameIndex={handleFrameIndex}
+                />
+              ) : (
+                <QrEncodeSkeleton />
+              )}
               <TransferSlider
                 id={speedInputId}
                 label={SPEED_LABEL}
@@ -397,7 +402,9 @@ export const SenderPage = () => {
                 valueLabel={
                   encodingProgressPercent !== null
                     ? `${chunkSize} B · ${ENCODING_LABEL} ${encodingProgressPercent}%`
-                    : `${chunkSize} B`
+                    : encodeStatus.isEncoding
+                      ? `${chunkSize} B · ${ENCODING_LABEL}`
+                      : `${chunkSize} B`
                 }
                 onValueChange={handleChunkSize}
               />
@@ -405,25 +412,14 @@ export const SenderPage = () => {
                 className="text-center text-mono text-foreground-muted"
                 aria-live="polite"
               >
-                Frame {displayFrameNumber} / {frameDenominator}
-                {encodeStatus.isEncoding && totalFrames > readyCount
-                  ? ` · ${ENCODING_LABEL}`
-                  : ''}
+                {playbackReady
+                  ? `Frame ${displayFrameNumber} / ${frameDenominator}`
+                  : 'Frame —'}
               </p>
               <p className="max-w-full truncate text-center text-small text-foreground-muted">
                 {payload.name}
               </p>
             </>
-          ) : (
-            !encodeError &&
-            showInitialEncoding && (
-              <p
-                className="text-small text-foreground-muted"
-                aria-live="polite"
-              >
-                {ENCODING_LABEL}
-              </p>
-            )
           )}
         </div>
       ) : (

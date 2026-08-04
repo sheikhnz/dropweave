@@ -76,6 +76,8 @@ export const ReceiverPage = () => {
     sourceBlockCount,
     uniqueSymbolCount,
     hasMetadata,
+    fileName,
+    fileSize,
     checksumStatus,
     transfer,
     errorMessage,
@@ -119,6 +121,12 @@ export const ReceiverPage = () => {
       : checksumStatus === 'failed'
         ? 'danger'
         : 'primary'
+  const fileInfoValue =
+    fileName !== null && fileSize !== null
+      ? `${fileName} · ${formatBytes(fileSize)}`
+      : hasMetadata
+        ? 'Received'
+        : 'Waiting…'
 
   return (
     <main className="mx-auto flex h-dvh w-full max-w-xl flex-col gap-4 overflow-hidden px-4 py-6 sm:px-6">
@@ -193,8 +201,8 @@ export const ReceiverPage = () => {
                   ? `${uniqueSymbolCount.toLocaleString()} / ${expectedSymbols.toLocaleString()}`
                   : uniqueSymbolCount.toLocaleString()}
               </p>
-              <p className="text-mono text-foreground-muted">
-                {FILE_INFO_LABEL}: {hasMetadata ? 'Received' : 'Waiting…'}
+              <p className="truncate text-mono text-foreground-muted">
+                {FILE_INFO_LABEL}: {fileInfoValue}
               </p>
               <p className="text-mono text-foreground-muted">
                 {CHECKSUM_LABEL}: {CHECKSUM_STATUS_LABELS[checksumStatus]}
