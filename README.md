@@ -108,7 +108,7 @@ The app has four routes:
 
 To move a file:
 
-1. Open `/send` on the sending device and drop in a file under 2 MiB.
+1. Open `/send` on the sending device and drop in a file. Playback starts as soon as the first QR frame is ready; the rest of the stream keeps encoding in the background.
 2. Open `/receive` on the receiving device and grant camera access.
 3. Fill the viewfinder with the QR code and hold steady. Progress updates as unique symbols arrive.
 4. When the checksum verifies, download the file.
@@ -253,7 +253,6 @@ Defined in `src/lib/transfer/constants.ts`:
 | `SOLITON_C`                       | 0.1             | Robust soliton constant `c`.              |
 | `SOLITON_DELTA`                   | 0.05            | Allowable decode failure probability `δ`. |
 | `META_ESI`                        | `0xFFFFFFFF`    | Reserved ESI marking metadata frames.     |
-| `MAX_TRANSFER_BYTES`              | 2 MiB           | Hard cap on file size.                    |
 
 ## Development workflow
 
@@ -350,7 +349,7 @@ Found a security issue? Please open an issue on the [issue tracker](https://gith
 Optical transfer is a genuinely narrow pipe, and it is better to be upfront about it.
 
 - **Throughput is roughly 1 KB/s** at the defaults: 128 bytes per frame at 8 frames per second, before fountain overhead. A 100 KB file realistically takes several minutes of steady scanning.
-- **Files are capped at 2 MiB**, and in practice anything approaching that is impractical. Compress first when you can.
+- **There is no hard file-size cap**, but browser memory and optical throughput are the practical limits. The sender starts showing QR frames as soon as the first ones are encoded; very large files still need the full fountain pool (and the original bytes) in RAM. Compress first when you can.
 - **Transfer is one-directional.** There is no back-channel, so the sender never learns what the receiver has.
 - **The whole file is held in memory** on both devices. There is no streaming to disk.
 - **Camera quality dominates.** An older phone with a slow, hunting autofocus will underperform badly compared to a recent one, regardless of the settings you choose.

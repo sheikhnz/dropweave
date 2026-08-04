@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { FileDropzone } from '@/components/sender/FileDropzone'
 import { QrStreamCanvas } from '@/components/sender/QrStreamCanvas'
 import { Button, Label, Slider } from '@/components/ui'
-import { formatBytes } from '@/lib/formatBytes'
 import { ICON_SIZES } from '@/lib/icons'
 import { encodeTransferStreamInWorker } from '@/lib/qr/encodeTransferStreamWorker'
 import type { QrMatrix } from '@/lib/qr/encodeQr'
@@ -16,7 +15,6 @@ import {
   DISPLAY_FPS,
   DISPLAY_FPS_MAX,
   DISPLAY_FPS_MIN,
-  MAX_TRANSFER_BYTES,
 } from '@/lib/transfer/constants'
 
 const PAGE_TITLE = 'Send a file'
@@ -24,7 +22,6 @@ const PAGE_DESCRIPTION =
   'Load binary data, encode it with LT fountain codes, and stream QR packets.'
 const READ_ERROR_MESSAGE = 'Could not read that file. Try another one.'
 const ENCODE_ERROR_MESSAGE = 'Could not encode that file for transfer.'
-const FILE_TOO_LARGE_MESSAGE = `Files larger than ${formatBytes(MAX_TRANSFER_BYTES)} are too big for reliable optical transfer. Try a smaller image or compress it first.`
 const ENCODING_LABEL = 'Encoding…'
 const CLEAR_LABEL = 'Clear'
 const BACK_HOME_LABEL = 'Back'
@@ -42,6 +39,7 @@ type SelectedPayload = {
 type EncodedStream = {
   matrices: QrMatrix[]
   totalFrames: number
+  readyCount: number
 }
 
 type EncodeStatus = {
@@ -102,8 +100,8 @@ const TransferSlider = ({
 
 /**
  * Sender entry point: load binary bytes, encode each framed QR off the main
- * thread, keep the last ready stream on screen while a chunk-size change
- * re-encodes, and play once frames are ready.
+ * thread, start playback as soon as the first frame arrives, and keep
+ * generating the rest of the fountain pool in the background.
  */
 export const SenderPage = () => {
   const speedInputId = useId()
@@ -120,6 +118,10 @@ export const SenderPage = () => {
   const [displayFps, setDisplayFps] = useState(DISPLAY_FPS)
   const [chunkSize, setChunkSize] = useState(CHUNK_SIZE)
   const [encodeChunkSize, setEncodeChunkSize] = useState(CHUNK_SIZE)
+  const pendingMatricesRef = useRef<QrMatrix[]>([])
+  const pendingTotalFramesRef = useRef<number | null>(null)
+  const pendingReadyCountRef = useRef(0)
+  const flushFrameRef = useRef<number | null>(null)
 
   useEffect(() => {
     if (chunkSize === encodeChunkSize) {
@@ -143,11 +145,51 @@ export const SenderPage = () => {
     }
 
     const abortController = new AbortController()
-    let nextMatrices: QrMatrix[] = []
-    let nextTotalFrames: number | null = null
+    pendingMatricesRef.current = []
+    pendingTotalFramesRef.current = null
+    pendingReadyCountRef.current = 0
 
+    if (flushFrameRef.current !== null) {
+      window.cancelAnimationFrame(flushFrameRef.current)
+      flushFrameRef.current = null
+    }
+
+    setEncodedStream(null)
     setEncodeStatus({ isEncoding: true, error: null })
     setFrameIndex(0)
+
+    /**
+     * Publishes the dense ready prefix to React at most once per animation
+     * frame so tens of thousands of worker messages do not thrash renders.
+     */
+    const flushPendingStream = (): void => {
+      flushFrameRef.current = null
+
+      if (abortController.signal.aborted) {
+        return
+      }
+
+      const totalFrames = pendingTotalFramesRef.current
+      const readyCount = pendingReadyCountRef.current
+
+      if (totalFrames === null || readyCount < 1) {
+        return
+      }
+
+      setEncodedStream({
+        matrices: pendingMatricesRef.current.slice(0, readyCount),
+        totalFrames,
+        readyCount,
+      })
+    }
+
+    const scheduleFlush = (): void => {
+      if (flushFrameRef.current !== null) {
+        return
+      }
+
+      flushFrameRef.current = window.requestAnimationFrame(flushPendingStream)
+    }
 
     const encode = async () => {
       try {
@@ -160,11 +202,14 @@ export const SenderPage = () => {
           {
             signal: abortController.signal,
             onMeta: (totalFrames) => {
-              nextTotalFrames = totalFrames
-              nextMatrices = new Array(totalFrames)
+              pendingTotalFramesRef.current = totalFrames
+              pendingMatricesRef.current = new Array(totalFrames)
+              pendingReadyCountRef.current = 0
             },
             onFrame: (nextFrameIndex, matrix) => {
-              nextMatrices[nextFrameIndex] = matrix
+              pendingMatricesRef.current[nextFrameIndex] = matrix
+              pendingReadyCountRef.current = nextFrameIndex + 1
+              scheduleFlush()
             },
           },
         )
@@ -173,10 +218,18 @@ export const SenderPage = () => {
           return
         }
 
-        const totalFrames = nextTotalFrames ?? nextMatrices.length
-        const matrices = nextMatrices.slice(0, totalFrames)
+        if (flushFrameRef.current !== null) {
+          window.cancelAnimationFrame(flushFrameRef.current)
+          flushFrameRef.current = null
+        }
+
+        const totalFrames =
+          pendingTotalFramesRef.current ?? pendingMatricesRef.current.length
+        const readyCount = pendingReadyCountRef.current
+        const matrices = pendingMatricesRef.current.slice(0, readyCount)
 
         if (
+          readyCount !== totalFrames ||
           matrices.length !== totalFrames ||
           matrices.some((matrix) => matrix == null)
         ) {
@@ -187,7 +240,7 @@ export const SenderPage = () => {
           return
         }
 
-        setEncodedStream({ matrices, totalFrames })
+        setEncodedStream({ matrices, totalFrames, readyCount })
         setEncodeStatus({ isEncoding: false, error: null })
       } catch (error) {
         if (abortController.signal.aborted || isAbortError(error)) {
@@ -205,21 +258,19 @@ export const SenderPage = () => {
 
     return () => {
       abortController.abort()
+
+      if (flushFrameRef.current !== null) {
+        window.cancelAnimationFrame(flushFrameRef.current)
+        flushFrameRef.current = null
+      }
     }
   }, [payload, encodeChunkSize])
 
-  const playbackReady = encodedStream !== null
+  const playbackReady = encodedStream !== null && encodedStream.readyCount > 0
   const readyMatrices = encodedStream?.matrices ?? []
   const totalFrames = encodedStream?.totalFrames ?? 0
-
-  const qrGridSize = useMemo(
-    () =>
-      (encodedStream?.matrices ?? []).reduce(
-        (largest, matrix) => Math.max(largest, matrix.size),
-        0,
-      ),
-    [encodedStream],
-  )
+  const readyCount = encodedStream?.readyCount ?? 0
+  const qrGridSize = readyMatrices[0]?.size ?? 0
 
   const handleFile = useCallback(async (file: File) => {
     setIsReading(true)
@@ -227,12 +278,6 @@ export const SenderPage = () => {
     setEncodedStream(null)
     setEncodeStatus({ isEncoding: false, error: null })
     setPayload(null)
-
-    if (file.size > MAX_TRANSFER_BYTES) {
-      setErrorMessage(FILE_TOO_LARGE_MESSAGE)
-      setIsReading(false)
-      return
-    }
 
     try {
       const buffer = await file.arrayBuffer()
@@ -272,7 +317,12 @@ export const SenderPage = () => {
 
   const encodeError = encodeStatus.error
   const displayFrameNumber =
-    playbackReady && totalFrames > 0 ? frameIndex + 1 : 0
+    playbackReady && readyCount > 0 ? frameIndex + 1 : 0
+  const frameDenominator = encodeStatus.isEncoding ? readyCount : totalFrames
+  const encodingProgressPercent =
+    encodeStatus.isEncoding && totalFrames > 0
+      ? Math.min(100, Math.round((readyCount / totalFrames) * 100))
+      : null
   const showInitialEncoding = Boolean(payload) && !playbackReady && !encodeError
 
   return (
@@ -321,6 +371,7 @@ export const SenderPage = () => {
             <>
               <QrStreamCanvas
                 matrices={readyMatrices}
+                readyCount={readyCount}
                 gridSize={qrGridSize}
                 fps={displayFps}
                 label={QR_CANVAS_LABEL}
@@ -344,8 +395,8 @@ export const SenderPage = () => {
                 max={CHUNK_SIZE_MAX}
                 step={CHUNK_SIZE_STEP}
                 valueLabel={
-                  encodeStatus.isEncoding
-                    ? `${chunkSize} B · ${ENCODING_LABEL}`
+                  encodingProgressPercent !== null
+                    ? `${chunkSize} B · ${ENCODING_LABEL} ${encodingProgressPercent}%`
                     : `${chunkSize} B`
                 }
                 onValueChange={handleChunkSize}
@@ -354,7 +405,10 @@ export const SenderPage = () => {
                 className="text-center text-mono text-foreground-muted"
                 aria-live="polite"
               >
-                Frame {displayFrameNumber} / {totalFrames}
+                Frame {displayFrameNumber} / {frameDenominator}
+                {encodeStatus.isEncoding && totalFrames > readyCount
+                  ? ` · ${ENCODING_LABEL}`
+                  : ''}
               </p>
               <p className="max-w-full truncate text-center text-small text-foreground-muted">
                 {payload.name}

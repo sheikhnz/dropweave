@@ -10,7 +10,7 @@ export type LtEncodedSymbol = {
 /**
  * Packs source blocks into a single contiguous buffer for the WASM boundary.
  */
-const flattenBlocks = (
+export const flattenSourceBlocks = (
   blocks: readonly Uint8Array[],
   blockSize: number,
 ): Uint8Array => {
@@ -30,20 +30,18 @@ const flattenBlocks = (
 }
 
 /**
- * Encodes one LT symbol for `esi` from the given source blocks.
+ * Encodes one LT symbol for `esi` from a pre-flattened source-block buffer.
  *
- * Neighbor selection is deterministic from `(sessionId, esi)` so decoders can
- * recover the same edges without shipping an explicit adjacency list.
- * Heavy lifting runs in the Rust/WASM codec.
+ * Prefer this over {@link encodeLtSymbol} when encoding many ESIs for the same
+ * file so the contiguous WASM buffer is built only once.
  */
-export const encodeLtSymbol = (
-  blocks: readonly Uint8Array[],
+export const encodeLtSymbolFromFlat = (
+  blocksFlat: Uint8Array,
+  blockSize: number,
+  k: number,
   sessionId: number,
   esi: number,
-  blockSize: number = CHUNK_SIZE,
 ): LtEncodedSymbol => {
-  const k = blocks.length
-
   if (k < 1) {
     throw new Error('Cannot encode LT symbols when k is zero.')
   }
@@ -52,8 +50,12 @@ export const encodeLtSymbol = (
     throw new Error('esi must be a non-negative integer.')
   }
 
+  if (blocksFlat.byteLength !== k * blockSize) {
+    throw new Error('blocksFlat length must equal k * blockSize.')
+  }
+
   const symbol = wasmEncodeLtSymbol(
-    flattenBlocks(blocks, blockSize),
+    blocksFlat,
     blockSize,
     k,
     sessionId >>> 0,
@@ -69,6 +71,30 @@ export const encodeLtSymbol = (
   } finally {
     symbol.free()
   }
+}
+
+/**
+ * Encodes one LT symbol for `esi` from the given source blocks.
+ *
+ * Neighbor selection is deterministic from `(sessionId, esi)` so decoders can
+ * recover the same edges without shipping an explicit adjacency list.
+ * Heavy lifting runs in the Rust/WASM codec.
+ */
+export const encodeLtSymbol = (
+  blocks: readonly Uint8Array[],
+  sessionId: number,
+  esi: number,
+  blockSize: number = CHUNK_SIZE,
+): LtEncodedSymbol => {
+  const k = blocks.length
+
+  return encodeLtSymbolFromFlat(
+    flattenSourceBlocks(blocks, blockSize),
+    blockSize,
+    k,
+    sessionId,
+    esi,
+  )
 }
 
 /**

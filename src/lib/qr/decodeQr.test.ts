@@ -8,10 +8,10 @@ const MODULE_PIXELS = 4
 const SESSION_ID = 0xdecafbad
 
 /**
- * Renders a QR matrix into an RGBA buffer for WASM decode round-trips.
+ * Renders a flat QR module buffer into an RGBA image for WASM decode round-trips.
  */
 const matrixToRgba = (
-  modules: boolean[][],
+  modules: Uint8Array,
   size: number,
 ): { rgba: Uint8Array; pixelSize: number } => {
   const pixelSize = size * MODULE_PIXELS
@@ -19,13 +19,10 @@ const matrixToRgba = (
   rgba.fill(255)
 
   for (let row = 0; row < size; row += 1) {
-    const rowModules = modules[row]
-    if (!rowModules) {
-      continue
-    }
+    const rowOffset = row * size
 
     for (let col = 0; col < size; col += 1) {
-      if (!rowModules[col]) {
+      if (modules[rowOffset + col] !== 1) {
         continue
       }
 

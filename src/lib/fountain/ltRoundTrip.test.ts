@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { decodeLtBlocks } from '@/lib/fountain/ltDecode'
-import { encodeLtSymbol } from '@/lib/fountain/ltEncode'
+import {
+  encodeLtSymbol,
+  encodeLtSymbolFromFlat,
+  flattenSourceBlocks,
+} from '@/lib/fountain/ltEncode'
 import { createMulberry32 } from '@/lib/fountain/prng'
 import { buildRobustSolitonCdf, sampleDegree } from '@/lib/fountain/soliton'
 import {
@@ -67,6 +71,29 @@ describe('source blocks', () => {
   it('returns no blocks for an empty file', () => {
     expect(splitSourceBlocks(new Uint8Array(0))).toEqual([])
     expect(joinSourceBlocks([], 0)).toEqual(new Uint8Array(0))
+  })
+})
+
+describe('LT encode flatten path', () => {
+  it('matches per-block encode when source blocks are flattened once', () => {
+    const bytes = patternBytes(CHUNK_SIZE * 3 + 11)
+    const blocks = splitSourceBlocks(bytes)
+    const flat = flattenSourceBlocks(blocks, CHUNK_SIZE)
+
+    for (let esi = 0; esi < 8; esi += 1) {
+      const fromBlocks = encodeLtSymbol(blocks, SESSION_ID, esi)
+      const fromFlat = encodeLtSymbolFromFlat(
+        flat,
+        CHUNK_SIZE,
+        blocks.length,
+        SESSION_ID,
+        esi,
+      )
+
+      expect(fromFlat.esi).toBe(fromBlocks.esi)
+      expect(fromFlat.neighbors).toEqual(fromBlocks.neighbors)
+      expect(fromFlat.payload).toEqual(fromBlocks.payload)
+    }
   })
 })
 

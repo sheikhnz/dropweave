@@ -54,15 +54,13 @@ export const QrCanvas = ({
     context.fillStyle = DARK_COLOR
 
     const offsetModules = Math.floor((resolvedGridSize - matrix.size) / 2)
+    const { size, modules } = matrix
 
-    for (let row = 0; row < matrix.size; row += 1) {
-      const modules = matrix.modules[row]
-      if (!modules) {
-        continue
-      }
+    for (let row = 0; row < size; row += 1) {
+      const rowOffset = row * size
 
-      for (let col = 0; col < matrix.size; col += 1) {
-        if (!modules[col]) {
+      for (let col = 0; col < size; col += 1) {
+        if (modules[rowOffset + col] !== 1) {
           continue
         }
 

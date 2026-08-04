@@ -32,8 +32,3 @@ export const SOLITON_C = 0.1
 
 /** Robust soliton allowable failure probability `δ`. */
 export const SOLITON_DELTA = 0.05
-
-/**
- * Hard cap on transferable file size for the optical path.
- */
-export const MAX_TRANSFER_BYTES = 2 * 1024 * 1024

@@ -10,6 +10,8 @@ const QR_LABEL = 'QR code stream'
 
 type QrStreamCanvasProps = {
   matrices: readonly QrMatrix[]
+  /** Dense prefix length that is safe to index while encoding is still running. */
+  readyCount: number
   gridSize: number
   fps?: number
   className?: string
@@ -31,15 +33,13 @@ const drawMatrix = (
   context.fillStyle = DARK_COLOR
 
   const offsetModules = Math.floor((gridSize - matrix.size) / 2)
+  const { size, modules } = matrix
 
-  for (let row = 0; row < matrix.size; row += 1) {
-    const modules = matrix.modules[row]
-    if (!modules) {
-      continue
-    }
+  for (let row = 0; row < size; row += 1) {
+    const rowOffset = row * size
 
-    for (let col = 0; col < matrix.size; col += 1) {
-      if (!modules[col]) {
+    for (let col = 0; col < size; col += 1) {
+      if (modules[rowOffset + col] !== 1) {
         continue
       }
 
@@ -57,10 +57,12 @@ const drawMatrix = (
  * Plays an encoded QR stream by painting directly to a canvas.
  *
  * Avoids React re-renders on every frame so the optical signal stays stable
- * for phone cameras instead of tearing between commits.
+ * for phone cameras instead of tearing between commits. Supports a growing
+ * `readyCount` so playback can start before the full fountain pool exists.
  */
 export const QrStreamCanvas = ({
   matrices,
+  readyCount,
   gridSize,
   fps = DISPLAY_FPS,
   className,
@@ -69,14 +71,25 @@ export const QrStreamCanvas = ({
 }: QrStreamCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const onFrameIndexRef = useRef(onFrameIndex)
+  const frameIndexRef = useRef(0)
+  const readyCountRef = useRef(readyCount)
+  const matricesRef = useRef(matrices)
 
   useEffect(() => {
     onFrameIndexRef.current = onFrameIndex
   }, [onFrameIndex])
 
   useEffect(() => {
+    readyCountRef.current = readyCount
+    matricesRef.current = matrices
+  }, [matrices, readyCount])
+
+  const hasFrames = readyCount > 0
+
+  useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || matrices.length === 0 || gridSize <= 0 || fps <= 0) {
+    if (!canvas || !hasFrames || gridSize <= 0 || fps <= 0) {
+      frameIndexRef.current = 0
       return
     }
 
@@ -89,26 +102,42 @@ export const QrStreamCanvas = ({
     canvas.width = pixelSize
     canvas.height = pixelSize
 
-    let frameIndex = 0
+    if (frameIndexRef.current >= readyCountRef.current) {
+      frameIndexRef.current = 0
+    }
+
     let animationFrameId = 0
     let lastSwapAt = 0
     const intervalMs = 1000 / fps
 
-    drawMatrix(context, matrices[0]!, gridSize)
-    onFrameIndexRef.current?.(0)
+    const firstMatrix = matricesRef.current[frameIndexRef.current]
+    if (firstMatrix) {
+      drawMatrix(context, firstMatrix, gridSize)
+      onFrameIndexRef.current?.(frameIndexRef.current)
+    }
 
     const tick = (timestamp: number) => {
       if (lastSwapAt === 0) {
         lastSwapAt = timestamp
       }
 
-      if (timestamp - lastSwapAt >= intervalMs) {
+      const liveReadyCount = readyCountRef.current
+      const liveMatrices = matricesRef.current
+
+      if (liveReadyCount > 0 && timestamp - lastSwapAt >= intervalMs) {
         lastSwapAt = timestamp
-        frameIndex = (frameIndex + 1) % matrices.length
-        const matrix = matrices[frameIndex]
+
+        if (liveReadyCount > 1) {
+          frameIndexRef.current =
+            (frameIndexRef.current + 1) % liveReadyCount
+        } else {
+          frameIndexRef.current = 0
+        }
+
+        const matrix = liveMatrices[frameIndexRef.current]
         if (matrix) {
           drawMatrix(context, matrix, gridSize)
-          onFrameIndexRef.current?.(frameIndex)
+          onFrameIndexRef.current?.(frameIndexRef.current)
         }
       }
 
@@ -120,7 +149,7 @@ export const QrStreamCanvas = ({
     return () => {
       window.cancelAnimationFrame(animationFrameId)
     }
-  }, [matrices, gridSize, fps])
+  }, [gridSize, fps, hasFrames])
 
   return (
     <canvas

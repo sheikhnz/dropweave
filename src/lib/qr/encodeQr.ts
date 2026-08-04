@@ -6,10 +6,16 @@ const DEFAULT_BORDER = 4
 const ENCODE_FAILED_MESSAGE =
   'Could not encode that payload as a QR code. Try a smaller file.'
 
+/**
+ * QR module grid as a flat row-major buffer of 0/1 bytes (`size * size`).
+ *
+ * Kept flat so workers can transfer the underlying `ArrayBuffer` without
+ * structured-cloning nested `boolean[][]` arrays.
+ */
 export type QrMatrix = {
   size: number
   version: number
-  modules: boolean[][]
+  modules: Uint8Array
 }
 
 export type EncodeQrOptions = {
@@ -18,26 +24,6 @@ export type EncodeQrOptions = {
   minVersion?: number
   maxVersion?: number
   boostEcc?: boolean
-}
-
-/**
- * Rebuilds a 2D boolean module grid from the flat WASM row-major buffer.
- */
-const modulesFromFlat = (size: number, flat: Uint8Array): boolean[][] => {
-  const modules: boolean[][] = Array.from({ length: size }, () =>
-    Array.from({ length: size }, () => false),
-  )
-
-  for (let row = 0; row < size; row += 1) {
-    const rowModules = modules[row]!
-    const rowOffset = row * size
-
-    for (let col = 0; col < size; col += 1) {
-      rowModules[col] = flat[rowOffset + col] === 1
-    }
-  }
-
-  return modules
 }
 
 /**
@@ -61,7 +47,7 @@ export const encodeQrBytes = (
       return {
         size: matrix.size,
         version: matrix.version,
-        modules: modulesFromFlat(matrix.size, matrix.modules),
+        modules: new Uint8Array(matrix.modules),
       }
     } finally {
       matrix.free()

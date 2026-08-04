@@ -1,5 +1,7 @@
 //! Luby Transform symbol encoding.
 
+use std::cell::RefCell;
+
 use crate::prng::{mix_seed, Mulberry32};
 use crate::soliton::{build_robust_soliton_cdf, sample_degree, sample_neighbors};
 
@@ -9,6 +11,29 @@ pub struct LtEncodedSymbol {
     pub esi: u32,
     pub neighbors: Vec<usize>,
     pub payload: Vec<u8>,
+}
+
+thread_local! {
+    /// Last robust-soliton CDF, keyed by `k`. WASM is single-threaded, so this
+    /// avoids rebuilding an O(k) table on every ESI during a large encode.
+    static SOLITON_CDF_CACHE: RefCell<Option<(usize, Vec<f64>)>> = const { RefCell::new(None) };
+}
+
+/// Runs `f` with the robust soliton CDF for `k`, rebuilding only when `k` changes.
+fn with_soliton_cdf<R>(k: usize, f: impl FnOnce(&[f64]) -> R) -> R {
+    SOLITON_CDF_CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let needs_rebuild = match cache.as_ref() {
+            Some((cached_k, _)) => *cached_k != k,
+            None => true,
+        };
+
+        if needs_rebuild {
+            *cache = Some((k, build_robust_soliton_cdf(k)));
+        }
+
+        f(&cache.as_ref().expect("soliton CDF cache populated").1)
+    })
 }
 
 /// XORs selected source blocks into a new payload buffer.
@@ -34,6 +59,16 @@ fn xor_blocks(blocks: &[&[u8]], neighbors: &[usize], block_size: usize) -> Vec<u
     payload
 }
 
+/// Samples neighbors for `(session_id, esi)` using the cached soliton CDF.
+fn sample_symbol_neighbors(k: usize, session_id: u32, esi: u32) -> Vec<usize> {
+    let mut rng = Mulberry32::new(mix_seed(session_id, esi));
+
+    with_soliton_cdf(k, |cdf| {
+        let degree = sample_degree(cdf, &mut rng);
+        sample_neighbors(k, degree, &mut rng)
+    })
+}
+
 /// Encodes one LT symbol for `esi` from the given source blocks.
 ///
 /// Neighbor selection is deterministic from `(session_id, esi)` so decoders can
@@ -47,10 +82,7 @@ pub fn encode_lt_symbol(
     let k = blocks.len();
     assert!(k >= 1, "Cannot encode LT symbols when k is zero.");
 
-    let mut rng = Mulberry32::new(mix_seed(session_id, esi));
-    let cdf = build_robust_soliton_cdf(k);
-    let degree = sample_degree(&cdf, &mut rng);
-    let neighbors = sample_neighbors(k, degree, &mut rng);
+    let neighbors = sample_symbol_neighbors(k, session_id, esi);
     let payload = xor_blocks(blocks, &neighbors, block_size);
 
     LtEncodedSymbol {
@@ -64,10 +96,7 @@ pub fn encode_lt_symbol(
 pub fn neighbors_for_esi(k: usize, session_id: u32, esi: u32) -> Vec<usize> {
     assert!(k >= 1, "k must be a positive integer.");
 
-    let mut rng = Mulberry32::new(mix_seed(session_id, esi));
-    let cdf = build_robust_soliton_cdf(k);
-    let degree = sample_degree(&cdf, &mut rng);
-    sample_neighbors(k, degree, &mut rng)
+    sample_symbol_neighbors(k, session_id, esi)
 }
 
 /// Encodes one LT symbol from a flat contiguous block buffer (`k * block_size`).
@@ -119,6 +148,20 @@ mod tests {
                 neighbors.to_vec(),
                 "esi {esi}"
             );
+        }
+    }
+
+    #[test]
+    fn cached_cdf_matches_fresh_build_across_k() {
+        for k in [1usize, 6, 16, 64] {
+            let fresh = build_robust_soliton_cdf(k);
+            with_soliton_cdf(k, |cached| {
+                assert_eq!(cached, fresh.as_slice(), "k={k}");
+            });
+            // Second call should hit the cache and still match.
+            with_soliton_cdf(k, |cached| {
+                assert_eq!(cached, fresh.as_slice(), "k={k} cached");
+            });
         }
     }
 }
