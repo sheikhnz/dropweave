@@ -196,8 +196,7 @@ export const SenderPage = () => {
 
         setEncodeStatus({
           isEncoding: false,
-          error:
-            error instanceof Error ? error.message : ENCODE_ERROR_MESSAGE,
+          error: error instanceof Error ? error.message : ENCODE_ERROR_MESSAGE,
         })
       }
     }
@@ -215,11 +214,11 @@ export const SenderPage = () => {
 
   const qrGridSize = useMemo(
     () =>
-      readyMatrices.reduce(
+      (encodedStream?.matrices ?? []).reduce(
         (largest, matrix) => Math.max(largest, matrix.size),
         0,
       ),
-    [readyMatrices],
+    [encodedStream],
   )
 
   const handleFile = useCallback(async (file: File) => {
@@ -274,8 +273,7 @@ export const SenderPage = () => {
   const encodeError = encodeStatus.error
   const displayFrameNumber =
     playbackReady && totalFrames > 0 ? frameIndex + 1 : 0
-  const showInitialEncoding =
-    Boolean(payload) && !playbackReady && !encodeError
+  const showInitialEncoding = Boolean(payload) && !playbackReady && !encodeError
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 px-4 py-8 sm:px-6">
@@ -294,7 +292,9 @@ export const SenderPage = () => {
 
           <div className="flex flex-col gap-1">
             <h1 className="text-title text-foreground">{PAGE_TITLE}</h1>
-            <p className="text-small text-foreground-muted">{PAGE_DESCRIPTION}</p>
+            <p className="text-small text-foreground-muted">
+              {PAGE_DESCRIPTION}
+            </p>
           </div>
         </div>
       )}
@@ -363,7 +363,10 @@ export const SenderPage = () => {
           ) : (
             !encodeError &&
             showInitialEncoding && (
-              <p className="text-small text-foreground-muted" aria-live="polite">
+              <p
+                className="text-small text-foreground-muted"
+                aria-live="polite"
+              >
                 {ENCODING_LABEL}
               </p>
             )

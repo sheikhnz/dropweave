@@ -42,7 +42,11 @@ export const packMetadata = ({
   const view = new DataView(bytes.buffer)
   view.setUint32(0, fileSize, false)
   bytes.set(sha256, FILE_SIZE_BYTES)
-  view.setUint16(FILE_SIZE_BYTES + SHA256_BYTE_LENGTH, nameBytes.byteLength, false)
+  view.setUint16(
+    FILE_SIZE_BYTES + SHA256_BYTE_LENGTH,
+    nameBytes.byteLength,
+    false,
+  )
   bytes.set(nameBytes, METADATA_FIXED_BYTES)
   return bytes
 }

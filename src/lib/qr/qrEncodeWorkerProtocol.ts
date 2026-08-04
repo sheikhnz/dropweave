@@ -13,8 +13,7 @@ export type QrEncodeWorkerEncodeRequest = {
 }
 
 export type QrEncodeWorkerRequest =
-  | QrEncodeWorkerPingRequest
-  | QrEncodeWorkerEncodeRequest
+  QrEncodeWorkerPingRequest | QrEncodeWorkerEncodeRequest
 
 export type QrEncodeWorkerReadyMessage = {
   type: 'ready'

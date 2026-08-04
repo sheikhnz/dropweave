@@ -104,17 +104,12 @@ export const ReceiverPage = () => {
 
   const hasDecodedFrame = lastEsi !== null && sourceBlockCount !== null
   const expectedSymbols =
-    sourceBlockCount !== null
-      ? expectedSymbolCountFor(sourceBlockCount)
-      : 0
+    sourceBlockCount !== null ? expectedSymbolCountFor(sourceBlockCount) : 0
   const progressValue =
     checksumStatus === 'verified'
       ? 100
       : sourceBlockCount !== null && expectedSymbols > 0
-        ? Math.min(
-            99,
-            Math.round((uniqueSymbolCount / expectedSymbols) * 100),
-          )
+        ? Math.min(99, Math.round((uniqueSymbolCount / expectedSymbols) * 100))
         : sourceBlockCount === 0 && checksumStatus !== 'waiting'
           ? 100
           : null
@@ -142,7 +137,9 @@ export const ReceiverPage = () => {
         {!isComplete && (
           <div className="flex flex-col gap-1">
             <h1 className="text-title text-foreground">{PAGE_TITLE}</h1>
-            <p className="text-small text-foreground-muted">{PAGE_DESCRIPTION}</p>
+            <p className="text-small text-foreground-muted">
+              {PAGE_DESCRIPTION}
+            </p>
           </div>
         )}
       </div>

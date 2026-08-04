@@ -97,9 +97,7 @@ const encodeTransferStream = async (
   const sourceBlocks = splitSourceBlocks(bytes, chunkSize)
   const sourceBlockCount = sourceBlocks.length
   const symbolCount =
-    sourceBlockCount === 0
-      ? 0
-      : Math.ceil(sourceBlockCount * FOUNTAIN_OVERHEAD)
+    sourceBlockCount === 0 ? 0 : Math.ceil(sourceBlockCount * FOUNTAIN_OVERHEAD)
   const metadataInterval = metadataIntervalFor(Math.max(symbolCount, 1))
   const metadataFrameCount =
     symbolCount === 0 ? 1 : 1 + Math.floor((symbolCount - 1) / metadataInterval)
@@ -178,8 +176,7 @@ workerScope.onmessage = (event: MessageEvent<QrEncodeWorkerRequest>) => {
     postResponse({
       type: 'error',
       requestId,
-      message:
-        error instanceof Error ? error.message : ENCODE_ERROR_MESSAGE,
+      message: error instanceof Error ? error.message : ENCODE_ERROR_MESSAGE,
     })
   })
 }

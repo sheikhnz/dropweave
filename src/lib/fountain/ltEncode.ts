@@ -1,7 +1,4 @@
-import {
-  wasmEncodeLtSymbol,
-  wasmNeighborsForEsi,
-} from '@/lib/wasm/codec'
+import { wasmEncodeLtSymbol, wasmNeighborsForEsi } from '@/lib/wasm/codec'
 import { CHUNK_SIZE } from '@/lib/transfer/constants'
 
 export type LtEncodedSymbol = {

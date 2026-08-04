@@ -79,9 +79,7 @@ export const Slider = ({
     <SliderPrimitive.Root
       className={cn(sliderRootVariants({ size }), className)}
       value={value === undefined ? undefined : [value]}
-      defaultValue={
-        defaultValue === undefined ? undefined : [defaultValue]
-      }
+      defaultValue={defaultValue === undefined ? undefined : [defaultValue]}
       onValueChange={(nextValue) => {
         const next = nextValue[0]
 

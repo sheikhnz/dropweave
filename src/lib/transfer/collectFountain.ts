@@ -1,9 +1,6 @@
 import { decodeLtBlocks } from '@/lib/fountain/ltDecode'
 import { joinSourceBlocks } from '@/lib/fountain/sourceBlocks'
-import {
-  isMetadataFrame,
-  type TransferFrame,
-} from '@/lib/transfer/frameCodec'
+import { isMetadataFrame, type TransferFrame } from '@/lib/transfer/frameCodec'
 
 export type FountainStore = {
   sessionId: number | null
@@ -38,10 +35,7 @@ export const addFountainFrame = (
   }
 
   if (isMetadataFrame(frame)) {
-    if (
-      store.sessionId === frame.sessionId &&
-      store.metadataPayload !== null
-    ) {
+    if (store.sessionId === frame.sessionId && store.metadataPayload !== null) {
       return store
     }
 

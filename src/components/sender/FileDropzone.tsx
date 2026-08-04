@@ -21,7 +21,10 @@ type FileDropzoneProps = {
  * Owns drag-state highlighting and the hidden file input. The parent receives
  * the raw `File` and is responsible for reading it into binary form.
  */
-export const FileDropzone = ({ disabled = false, onFile }: FileDropzoneProps) => {
+export const FileDropzone = ({
+  disabled = false,
+  onFile,
+}: FileDropzoneProps) => {
   const inputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
 
@@ -77,7 +80,10 @@ export const FileDropzone = ({ disabled = false, onFile }: FileDropzoneProps) =>
     event.stopPropagation()
 
     const nextTarget = event.relatedTarget
-    if (nextTarget instanceof Node && event.currentTarget.contains(nextTarget)) {
+    if (
+      nextTarget instanceof Node &&
+      event.currentTarget.contains(nextTarget)
+    ) {
       return
     }
 

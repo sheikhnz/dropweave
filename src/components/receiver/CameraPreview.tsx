@@ -34,8 +34,7 @@ const preferContinuousFocus = async (stream: MediaStream): Promise<void> => {
 const STARTING_LABEL = 'Starting camera…'
 const PREVIEW_LABEL = 'Live camera preview'
 const SCAN_HINT = 'Fill the frame with the QR code'
-const UNSUPPORTED_MESSAGE =
-  'This browser does not support camera access.'
+const UNSUPPORTED_MESSAGE = 'This browser does not support camera access.'
 const PERMISSION_DENIED_MESSAGE =
   'Camera permission was denied. Allow access to receive files.'
 const CAMERA_ERROR_MESSAGE =
@@ -131,12 +130,7 @@ export const CameraPreview = ({
   const showOverlay = !isStarting && !errorMessage
 
   return (
-    <div
-      className={cn(
-        'relative w-full overflow-hidden bg-black',
-        className,
-      )}
-    >
+    <div className={cn('relative w-full overflow-hidden bg-black', className)}>
       <video
         ref={videoRef}
         muted

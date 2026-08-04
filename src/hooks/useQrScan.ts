@@ -13,11 +13,7 @@ import { unpackMetadata } from '@/lib/transfer/metadataCodec'
 const FALLBACK_FILE_NAME = 'received.bin'
 
 export type ChecksumStatus =
-  | 'waiting'
-  | 'incomplete'
-  | 'verifying'
-  | 'verified'
-  | 'failed'
+  'waiting' | 'incomplete' | 'verifying' | 'verified' | 'failed'
 
 export type ReconstructedTransfer = {
   fileName: string
@@ -74,15 +70,11 @@ const VERIFY_DEBOUNCE_MS = 40
 const toScanStatus = (
   store: FountainStore,
   lastEsi: number | null,
-  extras: Pick<
-    QrScanStatus,
-    'checksumStatus' | 'transfer' | 'errorMessage'
-  >,
+  extras: Pick<QrScanStatus, 'checksumStatus' | 'transfer' | 'errorMessage'>,
 ): QrScanStatus => ({
   lastEsi,
   sourceBlockCount: store.sourceBlockCount,
-  receivedCount:
-    store.symbols.size + (store.metadataPayload !== null ? 1 : 0),
+  receivedCount: store.symbols.size + (store.metadataPayload !== null ? 1 : 0),
   uniqueSymbolCount: store.symbols.size,
   hasMetadata: store.metadataPayload !== null,
   ...extras,

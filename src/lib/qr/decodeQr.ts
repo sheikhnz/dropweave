@@ -27,8 +27,7 @@ export const decodeQrRgba = (
 
   try {
     const result = wasmDecodeQr(toPackedRgba(rgba), width, height) as
-      | Uint8Array
-      | undefined
+      Uint8Array | undefined
 
     if (!result || result.byteLength === 0) {
       return null
@@ -44,8 +43,4 @@ export const decodeQrRgba = (
  * Decodes a QR code from an `ImageData` pixel buffer via Rust/WASM (`quircs`).
  */
 export const decodeQrImageData = (imageData: ImageData): Uint8Array | null =>
-  decodeQrRgba(
-    toPackedRgba(imageData.data),
-    imageData.width,
-    imageData.height,
-  )
+  decodeQrRgba(toPackedRgba(imageData.data), imageData.width, imageData.height)

@@ -357,11 +357,7 @@ export const FormGallery = () => {
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="showcase-slider-disabled">Disabled</Label>
-            <Slider
-              id="showcase-slider-disabled"
-              defaultValue={40}
-              disabled
-            />
+            <Slider id="showcase-slider-disabled" defaultValue={40} disabled />
           </div>
         </div>
       </ShowcaseBlock>

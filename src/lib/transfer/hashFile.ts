@@ -38,7 +38,10 @@ export const digestToHex = (digest: Uint8Array): string => {
  * mismatch, so timing does not leak how far the buffers agreed.
  */
 export const digestsEqual = (left: Uint8Array, right: Uint8Array): boolean => {
-  if (left.byteLength !== SHA256_BYTE_LENGTH || right.byteLength !== SHA256_BYTE_LENGTH) {
+  if (
+    left.byteLength !== SHA256_BYTE_LENGTH ||
+    right.byteLength !== SHA256_BYTE_LENGTH
+  ) {
     return false
   }
 

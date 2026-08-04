@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { decodeLtBlocks } from '@/lib/fountain/ltDecode'
 import { encodeLtSymbol } from '@/lib/fountain/ltEncode'
 import { createMulberry32 } from '@/lib/fountain/prng'
-import {
-  buildRobustSolitonCdf,
-  sampleDegree,
-} from '@/lib/fountain/soliton'
+import { buildRobustSolitonCdf, sampleDegree } from '@/lib/fountain/soliton'
 import {
   joinSourceBlocks,
   splitSourceBlocks,

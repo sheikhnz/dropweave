@@ -1,8 +1,5 @@
 import type { PrngNext } from '@/lib/fountain/prng'
-import {
-  SOLITON_C,
-  SOLITON_DELTA,
-} from '@/lib/transfer/constants'
+import { SOLITON_C, SOLITON_DELTA } from '@/lib/transfer/constants'
 
 const cdfCache = new Map<number, Float64Array>()
 
@@ -21,11 +18,7 @@ export const buildRobustSolitonCdf = (
 
   const cached = cdfCache.get(k)
 
-  if (
-    cached &&
-    c === SOLITON_C &&
-    delta === SOLITON_DELTA
-  ) {
+  if (cached && c === SOLITON_C && delta === SOLITON_DELTA) {
     return cached
   }
 

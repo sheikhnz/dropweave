@@ -63,8 +63,7 @@ describe('WASM QR decode', () => {
     const matrix = encodeQrBytes(framed)
     const { rgba, pixelSize } = matrixToRgba(matrix.modules, matrix.size)
     const decoded = wasmDecodeQr(rgba, pixelSize, pixelSize) as
-      | Uint8Array
-      | undefined
+      Uint8Array | undefined
 
     expect(decoded).toBeInstanceOf(Uint8Array)
     expect(decoded).toEqual(framed)

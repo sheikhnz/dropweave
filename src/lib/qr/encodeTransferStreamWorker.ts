@@ -31,7 +31,9 @@ let sharedWorkerReady: Promise<Worker> | null = null
  */
 const waitForWorkerReady = (worker: Worker): Promise<Worker> =>
   new Promise((resolve, reject) => {
-    const handleMessage = (event: MessageEvent<QrEncodeWorkerResponse>): void => {
+    const handleMessage = (
+      event: MessageEvent<QrEncodeWorkerResponse>,
+    ): void => {
       if (event.data.type !== 'ready') {
         return
       }
@@ -154,7 +156,9 @@ export const encodeTransferStreamInWorker = async (
       })
     }
 
-    const handleMessage = (event: MessageEvent<QrEncodeWorkerResponse>): void => {
+    const handleMessage = (
+      event: MessageEvent<QrEncodeWorkerResponse>,
+    ): void => {
       const message = event.data
 
       if (message.type === 'ready') {
